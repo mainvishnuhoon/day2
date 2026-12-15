@@ -205,7 +205,7 @@ def _render_visual_journey_panel() -> str:
       <div class="module-hero">
         <h2 class="module-title">End-to-End Visual Storyboard &amp; The 11% Security Limit</h2>
         <div class="disclosure-banner">
-          <span class="disclosure-pill">Educational Visual Model (PDF Page 3 Flow)</span>
+          <span class="disclosure-pill">Educational Visual Model &middot; 7-Stage Protocol Flow</span>
           <span class="mono disclosure-meta">
             Non-technical visual walkthrough of all 7 QKD stages · Exact Qiskit Statevector simulations live in Modules 01–04
           </span>
