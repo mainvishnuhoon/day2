@@ -1,6 +1,6 @@
 # TwinGuard QKD — Technical Defense & Architecture Report
 
-> **Auto-Generated:** 2026-12-15 06:29 UTC · **Event:** VIT Chennai Quantum-Learn-A-Thon Round 2 Finals · **Discovered Modules:** 3
+> **Auto-Generated:** 2026-12-15 07:14 UTC · **Event:** VIT Chennai Quantum-Learn-A-Thon Round 2 Finals · **Discovered Modules:** 4
 
 ---
 
@@ -22,6 +22,7 @@ Alongside operational telemetry protection, TwinGuard embeds a **Corporate GET (
 | Module 01 (`01_BB84_Simulation`) | Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities) | 2.6.3 | 2.5.2 | 7.2.0 |
 | Module 02 (`02_Eavesdropping_and_QBER`) | Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware | qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation | 2.6.3 | 2.5.2 | 7.2.0 |
 | Module 03 (`03_QRNG_and_Secondary_Protocols`) | Qiskit Statevector Simulation + Inline JS Bench (Analogy) — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (exact unitary evolution & Born-rule sampling) | 2.6.3 | 2.5.2 | 7.2.0 |
+| Module 04 (`04_Secure_Communication_Demo`) | Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation | qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer) | 2.6.3 | 2.5.2 | 7.2.0 |
 
 ---
 
@@ -173,6 +174,58 @@ Read Figure 1 left-to-right: uniform pixel scatter indicates true quantum random
 #### Conclusion
 
 True quantum entropy (QRNG) is a prerequisite for QKD basis unpredictability, B92 halves optical transmitter complexity at the cost of 25% key yield for constrained offshore edge sensors, and E91 provides device-independent Bell-CHSH verification (|S| -> 2.828 vs <= 2.000) for TwinGuard's highest-assurance defense and command links.
+
+---
+
+### Module 04: Trusted-Node QKD Relay & TwinGuard Telemetry Encryption (`04_Secure_Communication_Demo`)
+
+- **Disclosure:** Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation — `qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer)` (Qiskit `2.6.3`, NumPy `2.5.2`)
+- **Objective:** Demonstrate end-to-end 3-node trusted-relay QKD key forwarding (Offshore Rig A → Coastal Relay R1 → Chennai Command B) using Qiskit Statevector BB84 hops, NIST ML-DSA authenticated XOR masking (P_relay = K1 ⊕ K2), and lossless One-Time Pad / AES-256-CTR encryption of live 41-byte spatial digital twin telemetry.
+- **Prerequisites:** Module 01 BB84 sifting and Shor–Preskill 11% QBER abort rule; Bitwise XOR properties (K1 ⊕ K2 ⊕ K2 = K1) and One-Time Pad secrecy; Post-quantum classical authentication (Round 1 NIST ML-DSA / Dilithium)
+- **Expected Learning Outcome:** Engineers can construct and audit a multi-hop trusted-relay QKD architecture, verify zero Shannon leakage of P_relay without K2, enforce automatic key abort on fiber eavesdropping, and articulate the insider-compromise boundary of classical trusted relays.
+
+#### Quantitative Verification Metrics
+
+| Metric | Baseline | Observed | Threshold / Target | Verdict |
+| --- | --- | --- | --- | --- |
+| Hop 1 Sifted Key (RIG-OH2 ↔ R1, 65 km) | 655 raw qubits | 336 bits (QBER 1.19%) | QBER <= 11.0% | **PASS** |
+| Hop 2 Sifted Key (R1 ↔ CMD, 45 km) | 625 raw qubits | 336 bits (QBER 0.60%) | QBER <= 11.0% | **PASS** |
+| Link-1 Eve Attack Guard (p_eve = 1.0) | Nominal < 2.5% QBER | 24.11% QBER | > 11.0% => ABORT | **ABORT TRIGGERED** |
+| Trusted-Relay XOR Identity (P_relay ⊕ K2) | 336-bit K1 | K_e2e == K1 (True) | Exact Bitwise Match | **PASS** |
+| OTP Telemetry Round-Trip (41 B / 328 b) | 41-byte ASCII Frame | Lossless=True (H=1.000 b) | M_dec == M, H ≈ 1.0 | **PASS** |
+| Plaintext vs. Ciphertext 1-Bit Balance | Plaintext 39.0% ones | Ciphertext 49.1% ones | 44% – 56% Uniform | **PASS** |
+
+#### Simulation Assumptions
+
+- Hop 1 (65 km subsea) and Hop 2 (45 km metro) execute independent Qiskit Statevector BB84 sessions.
+- All classical sifting and P_relay = K1 ⊕ K2 announcements are authenticated by Round 1 NIST ML-DSA signatures.
+- Trusted Relay R1-ENNORE is physically secured inside an access-controlled coastal HSM enclave unless Insider Compromise is toggled.
+- OTP key bits are strictly single-use (no key reuse across telemetry frames); continuous 60 Hz spatial twin streaming uses SHAKE-256 / AES-256-CTR key expansion.
+
+#### Interpretation Guide
+
+In Figure 1, compare the low QBER and high key yield of the 65 km and 45 km relayed hops against the severely attenuated 110 km direct span and the >11% QBER breach under Eve interception. In Figure 2, inspect how One-Time Pad XOR eliminates ASCII 0-bit bias and 8-bit periodicity spikes. In the Operations Console, test both threat toggles to contrast fiber-layer abort protection against relay-enclave insider risk.
+
+#### GET Observation Questions & Answers
+
+1. **Q:** Why does publishing P_relay = K1 ⊕ K2 over the ML-DSA authenticated classical channel leak zero information about K1?
+   **A:** Because K2 is an independent, uniformly random 336-bit QKD key unknown to an external adversary. XORing K1 with K2 acts as a One-Time Pad over K1, so every bit of P_relay is marginally 50/50 and statistically independent of K1 (mutual information I(K1; P_relay) = 0).
+2. **Q:** Why does toggling [Compromise Trusted Relay R1] keep Hop 1 and Hop 2 QBER green (< 3%) while still exposing K1?
+   **A:** External fiber QBER only detects quantum state disturbance on the optical links A→R1 and R1→B. A trusted relay terminates the quantum channel and stores K1 and K2 in classical memory to compute K1 ⊕ K2, so an insider memory read at R1 bypasses fiber QBER detection—motivating HSMs or future quantum repeaters.
+3. **Q:** What happens when Eve intercepts 100% of Hop 1 photons, and why is telemetry blocked before encryption?
+   **A:** Intercept-resend in random bases introduces ~25% QBER on matched bases, exceeding the 11.0% Shor–Preskill threshold. TwinGuard aborts Hop 1 key distillation and blocks encryption so zero telemetry is ever protected by a compromised key.
+4. **Q:** When should TwinGuard use raw QKD-OTP XOR versus AES-256-CTR seeded by SHAKE-256(K_e2e)?
+   **A:** Raw QKD-OTP delivers information-theoretic secrecy for compact, high-consequence frames like the 41-byte RIG-OH2 alarm/valve state, whereas 60 Hz multi-megabit LiDAR/mesh twin streams exceed long-haul QKD bitrates and therefore expand K_e2e via SHAKE-256 into AES-256-CTR session keys.
+
+#### Hardware & Model Limitations
+
+- Ideal single-photon Statevector simulation omits multi-photon laser pulse splitting (PNS attacks) and decoy-state intensity modulation.
+- Trusted-node XOR forwarding requires physical/HSM trust at R1-ENNORE until entanglement-swapping quantum repeaters mature.
+- Key-reuse prohibition: reusing K_e2e in OTP mode allows known-plaintext recovery of K1; strict nonce/key-index counters are mandatory.
+
+#### Conclusion
+
+Combining Qiskit-verified two-hop BB84 key distillation, NIST ML-DSA classical authentication, and Shor–Preskill 11% abort guards enables resilient quantum-safe telemetry from Offshore Rig A through Coastal Relay R1 to Chennai Command B while clarifying exact trusted-node operational boundaries.
 
 ---
 
