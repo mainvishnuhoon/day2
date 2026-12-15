@@ -6,3 +6,5 @@ venv/
 /tmp/
 preview_mod*.html
 .DS_Store
+.vercel/
+*.log
