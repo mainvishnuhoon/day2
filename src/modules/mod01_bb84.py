@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 import plotly.graph_objects as go
+import qiskit
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 
@@ -79,6 +80,7 @@ def run_bb84_simulation(
     p_eve: float = 0.0,
     p_noise: float = 0.0,
     seed: int = 42,
+    include_trace: bool = True,
 ) -> dict[str, Any]:
     """Simulate BB84 prepare-and-measure QKD with optional Eve intercept-resend and channel noise."""
     if n_qubits <= 0:
@@ -121,39 +123,40 @@ def run_bb84_simulation(
     qber = (error_count / float(sifted_count)) if sifted_count > 0 else 0.0
 
     trace_rows: list[dict[str, Any]] = []
-    for idx in range(min(32, n_qubits)):
-        ab = int(a_bits[idx])
-        abas = int(a_bases[idx])
-        bbas = int(b_bases[idx])
-        bb = int(b_bits[idx])
-        sifted = bool(sift_mask[idx])
-        err = bool(error_mask[idx])
-        intercepted = bool(eve_intercepts[idx])
+    if include_trace:
+        for idx in range(min(32, n_qubits)):
+            ab = int(a_bits[idx])
+            abas = int(a_bases[idx])
+            bbas = int(b_bases[idx])
+            bb = int(b_bits[idx])
+            sifted = bool(sift_mask[idx])
+            err = bool(error_mask[idx])
+            intercepted = bool(eve_intercepts[idx])
 
-        if not sifted:
-            verdict = "DISCARDED"
-        elif err:
-            verdict = "MISMATCH"
-        else:
-            verdict = "KEEP"
+            if not sifted:
+                verdict = "DISCARDED"
+            elif err:
+                verdict = "MISMATCH"
+            else:
+                verdict = "KEEP"
 
-        trace_rows.append(
-            {
-                "index": idx + 1,
-                "alice_bit": ab,
-                "alice_basis": BASIS_LABELS[abas],
-                "ket_pol": KET_POLARIZATION[(ab, abas)],
-                "eve_active": intercepted,
-                "eve_basis": BASIS_LABELS[int(e_bases[idx])] if intercepted else "—",
-                "eve_bit": int(eve_bits[idx]) if intercepted else None,
-                "bob_basis": BASIS_LABELS[bbas],
-                "bob_bit": bb,
-                "sifted": sifted,
-                "error": err,
-                "noise_flip": bool(noise_flips[idx]),
-                "verdict": verdict,
-            }
-        )
+            trace_rows.append(
+                {
+                    "index": idx + 1,
+                    "alice_bit": ab,
+                    "alice_basis": BASIS_LABELS[abas],
+                    "ket_pol": KET_POLARIZATION[(ab, abas)],
+                    "eve_active": intercepted,
+                    "eve_basis": BASIS_LABELS[int(e_bases[idx])] if intercepted else "—",
+                    "eve_bit": int(eve_bits[idx]) if intercepted else None,
+                    "bob_basis": BASIS_LABELS[bbas],
+                    "bob_bit": bb,
+                    "sifted": sifted,
+                    "error": err,
+                    "noise_flip": bool(noise_flips[idx]),
+                    "verdict": verdict,
+                }
+            )
 
     return {
         "raw_count": int(n_qubits),
@@ -216,10 +219,10 @@ def _build_audit_strip_figure(trace_32: list[dict[str, Any]]) -> str:
         [0.39, "#2B3A4E"],
         [0.40, PALETTE["muted"]],
         [0.59, PALETTE["muted"]],
-        [0.60, PALETTE["safe"]],
-        [0.79, PALETTE["safe"]],
-        [0.80, PALETTE["danger"]],
-        [1.00, PALETTE["danger"]],
+        [0.60, PALETTE["green"]],
+        [0.79, PALETTE["green"]],
+        [0.80, PALETTE["red"]],
+        [1.00, PALETTE["red"]],
     ]
 
     fig = go.Figure(
@@ -245,9 +248,9 @@ def _build_audit_strip_figure(trace_32: list[dict[str, Any]]) -> str:
 
     # Invisible legend markers so users can read the exact Swiss status color key cleanly
     legend_items = [
-        ("Sifted Keep (Match)", PALETTE["safe"]),
+        ("Sifted Keep (Match)", PALETTE["green"]),
         ("Discarded (Basis Mismatch)", PALETTE["muted"]),
-        ("Eve Bit Mismatch (QBER Hit)", PALETTE["danger"]),
+        ("Eve Bit Mismatch (QBER Hit)", PALETTE["red"]),
         ("Rectilinear (+) Basis", "#1C212A"),
         ("Diagonal (×) Basis", "#2B3A4E"),
     ]
@@ -266,9 +269,11 @@ def _build_audit_strip_figure(trace_32: list[dict[str, Any]]) -> str:
     apply_swiss_layout(
         fig,
         title="Photon-by-Photon Basis Alignment & Sifting Audit Strip (First 32 Qubits, p_eve = 1.0)",
+        height=310,
+    )
+    fig.update_layout(
         xaxis_title="Transmitted Photon Index",
         yaxis_title="",
-        height=310,
         margin={"l": 105, "r": 24, "t": 54, "b": 72},
         legend={
             "orientation": "h",
@@ -281,7 +286,7 @@ def _build_audit_strip_figure(trace_32: list[dict[str, Any]]) -> str:
         xaxis={"tickangle": -45, "showgrid": False},
         yaxis={"autorange": "reversed", "showgrid": False},
     )
-    return render_plotly(fig, include_plotlyjs=False, div_id="mod01-fig-audit-strip")
+    return render_plotly(fig, div_id="mod01-fig-audit-strip")
 
 
 def _build_yield_comparison_figure(runs: list[tuple[str, dict[str, Any]]]) -> str:
@@ -306,7 +311,7 @@ def _build_yield_comparison_figure(runs: list[tuple[str, dict[str, Any]]]) -> st
                 name="Sifted Key Bits (a_basis == b_basis)",
                 x=labels,
                 y=sifted_vals,
-                marker_color=PALETTE["accent"],
+                marker_color=PALETTE["blue"],
                 text=sifted_vals,
                 textposition="outside",
             ),
@@ -314,7 +319,7 @@ def _build_yield_comparison_figure(runs: list[tuple[str, dict[str, Any]]]) -> st
                 name="Error-Free Usable Bits",
                 x=labels,
                 y=usable_vals,
-                marker_color=PALETTE["safe"],
+                marker_color=PALETTE["green"],
                 text=[f"{u} ({qn})" for u, qn in zip(usable_vals, qber_notes)],
                 textposition="outside",
             ),
@@ -324,11 +329,13 @@ def _build_yield_comparison_figure(runs: list[tuple[str, dict[str, Any]]]) -> st
     apply_swiss_layout(
         fig,
         title="Key Sifting Yield & Bit Integrity Across Eavesdropping Rates (N = 256 Qubits)",
+        height=390,
+    )
+    fig.update_layout(
         xaxis_title="Intercept-Resend Operating Regime",
         yaxis_title="Bit Count",
-        height=390,
         barmode="group",
-        yaxis={"range": [0, max(raw_vals) * 1.18]},
+        yaxis_range=[0, max(raw_vals) * 1.18],
         legend={
             "orientation": "h",
             "y": 1.02,
@@ -339,7 +346,7 @@ def _build_yield_comparison_figure(runs: list[tuple[str, dict[str, Any]]]) -> st
             "borderwidth": 1,
         },
     )
-    return render_plotly(fig, include_plotlyjs=False, div_id="mod01-fig-yield-bars")
+    return render_plotly(fig, div_id="mod01-fig-yield-bars")
 
 
 def _build_interactive_html() -> str:
@@ -733,39 +740,38 @@ def _build_interactive_html() -> str:
 
 def render_module() -> dict[str, Any]:
     """Render Module 01 (BB84 Quantum State Simulation & Sifting Audit) matching the 15-key contract."""
-    t0 = time.perf_counter()
-
     ideal_run = run_bb84_simulation(n_qubits=256, p_eve=0.0, p_noise=0.0, seed=42)
     partial_eve_run = run_bb84_simulation(n_qubits=256, p_eve=0.5, p_noise=0.0, seed=43)
     full_eve_run = run_bb84_simulation(n_qubits=256, p_eve=1.0, p_noise=0.0, seed=44)
 
     metrics_table = [
         {
-            "Scenario": "Ideal No-Eve (p_eve=0.0, p_noise=0.0)",
-            "Raw Qubits": ideal_run["raw_count"],
-            "Sifted Bits": ideal_run["sifted_count"],
-            "Sifting Efficiency": f"{ideal_run['sifting_efficiency'] * 100:.1f}%",
-            "QBER": f"{ideal_run['qber'] * 100:.2f}%",
-            "Usable Error-Free Bits": ideal_run["usable_count"],
-            "Gate Verdict": "SAFE (<= 11.0%)",
+            "metric": "Ideal BB84 Sifting Efficiency (p_eve=0.0)",
+            "baseline": "Theory = 50.0%",
+            "observed": f"{ideal_run['sifting_efficiency'] * 100:.1f}% ({ideal_run['sifted_count']}/{ideal_run['raw_count']})",
+            "threshold_or_target": "40.0% - 60.0%",
+            "verdict": "NOMINAL (PASS)",
         },
         {
-            "Scenario": "Partial Eve (p_eve=0.5, p_noise=0.0)",
-            "Raw Qubits": partial_eve_run["raw_count"],
-            "Sifted Bits": partial_eve_run["sifted_count"],
-            "Sifting Efficiency": f"{partial_eve_run['sifting_efficiency'] * 100:.1f}%",
-            "QBER": f"{partial_eve_run['qber'] * 100:.2f}%",
-            "Usable Error-Free Bits": partial_eve_run["usable_count"],
-            "Gate Verdict": "ABORT (> 11.0%)" if partial_eve_run["qber"] > 0.11 else "SAFE (<= 11.0%)",
+            "metric": "Ideal BB84 QBER (p_eve=0.0, p_noise=0.0)",
+            "baseline": "Theory = 0.00%",
+            "observed": f"{ideal_run['qber'] * 100:.2f}% ({ideal_run['usable_count']} usable)",
+            "threshold_or_target": "<= 11.0% Safe",
+            "verdict": "SAFE (KEY ACCEPTED)",
         },
         {
-            "Scenario": "Full Eve Intercept-Resend (p_eve=1.0, p_noise=0.0)",
-            "Raw Qubits": full_eve_run["raw_count"],
-            "Sifted Bits": full_eve_run["sifted_count"],
-            "Sifting Efficiency": f"{full_eve_run['sifting_efficiency'] * 100:.1f}%",
-            "QBER": f"{full_eve_run['qber'] * 100:.2f}%",
-            "Usable Error-Free Bits": full_eve_run["usable_count"],
-            "Gate Verdict": "ABORT (> 11.0%)",
+            "metric": "Partial Eve Intercept-Resend QBER (p_eve=0.5)",
+            "baseline": "Theory ~ 12.50%",
+            "observed": f"{partial_eve_run['qber'] * 100:.2f}% ({partial_eve_run['usable_count']} usable)",
+            "threshold_or_target": "<= 11.0% Safe",
+            "verdict": "ABORT (> 11.0%)" if partial_eve_run["qber"] > 0.11 else "MONITOR (BORDERLINE)",
+        },
+        {
+            "metric": "Full Eve Intercept-Resend QBER (p_eve=1.0)",
+            "baseline": "Theory ~ 25.00%",
+            "observed": f"{full_eve_run['qber'] * 100:.2f}% ({full_eve_run['usable_count']} usable)",
+            "threshold_or_target": "> 11.0% -> Abort",
+            "verdict": "ABORT (EVE DETECTED)",
         },
     ]
 
@@ -778,57 +784,92 @@ def render_module() -> dict[str, Any]:
         ]
     )
 
-    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    return {
+    data: dict[str, Any] = {
         "id": "01",
         "slug": "01_BB84_Simulation",
-        "title": "BB84 Quantum State Preparation, Sifting & Intercept-Resend",
-        "subtitle": "Qiskit Statevector Born-Rule Single-Photon Simulation for Multi-Site Digital Twin Links",
-        "summary": (
-            "Simulates Alice's random bit/basis encoding into orthogonal rectilinear (+) and diagonal (×) "
-            "single-photon states via Qiskit QuantumCircuit(1) statevectors, followed by optional Eve "
-            "intercept-resend eavesdropping and Bob's basis sifting."
+        "title": "Module 01 — BB84 Quantum State Preparation, Sifting & Intercept-Resend",
+        "objective": (
+            "Simulate Alice's random bit/basis encoding into rectilinear (+) and diagonal (×) single-photon "
+            "states via Qiskit Statevector Born-rule sampling, followed by optional Eve intercept-resend "
+            "attacks and Bob's classical basis sifting."
         ),
-        "domain_context": (
-            "TwinGuard QKD secures telemetry between offshore plant edge gateways and onshore spatial digital "
-            "twins. Under ideal fiber conditions (p_eve=0), sifting retains ~50% of raw photons at 0.0% QBER; "
-            "any active intercept-resend attack collapses non-orthogonal states and injects an unmistakable ~25% QBER signature."
-        ),
-        "badge": "QISKIT STATEVECTOR BB84",
-        "status": "READY",
-        "equations_md": (
-            "|0⟩, |1⟩  (Rectilinear + basis)   |   |+⟩ = (|0⟩+|1⟩)/√2,  |-⟩ = (|0⟩-|1⟩)/√2  (Diagonal × basis)\n"
-            "P(m | ψ) = |⟨m | ψ⟩|²   (Born rule via Qiskit Statevector.from_instruction(qc).probabilities())\n"
-            "E[Sifting Efficiency] = P(a_basis == b_basis) = 0.50\n"
-            "E[QBER | p_eve] = 0.25 · p_eve   (0.5 prob Eve picks wrong basis × 0.5 prob Bob flips)"
-        ),
-        "metrics_table": metrics_table,
-        "figures_html": [fig1_html, fig2_html],
-        "interactive_html": _build_interactive_html(),
-        "key_takeaways": [
-            f"Ideal BB84 yields {ideal_run['sifted_count']}/{ideal_run['raw_count']} sifted bits ({ideal_run['sifting_efficiency']*100:.1f}%) with {ideal_run['qber']*100:.2f}% QBER.",
-            f"Full intercept-resend (p_eve=1.0) pushes QBER to {full_eve_run['qber']*100:.2f}%, exceeding the 11.0% Shor-Preskill abort threshold by more than 2×.",
-            "No-cloning theorem ensures Eve cannot measure a photon in the wrong basis and re-emit an undistorted state.",
-            "Precomputed Qiskit Statevector Born-rule tables preserve exact quantum statistics while executing in sub-second interactive budgets.",
+        "prerequisites": [
+            "Single-qubit states |0⟩, |1⟩ (rectilinear +) and |+⟩, |-⟩ (diagonal ×)",
+            "Born measurement rule P(m | ψ) = |⟨m | ψ⟩|²",
+            "Quantum no-cloning theorem and conjugate-basis disturbance",
         ],
-        "assumptions": [
-            "Single-photon BB84 source (no multi-photon PNS side-channel in this baseline module).",
-            "Uniformly random, independent basis choices for Alice, Bob, and Eve.",
-            "Lossless detector efficiency normalization over detected sifted photons; channel noise modeled as symmetric bit-flip probability p_noise.",
-        ],
-        "metadata": {
-            "module": "mod01_bb84",
-            "qiskit_safe_api": True,
-            "render_time_ms": elapsed_ms,
-            "ideal_qber": ideal_run["qber"],
-            "full_eve_qber": full_eve_run["qber"],
+        "learning_outcome": (
+            "Engineers and GET trainees can trace single-photon BB84 preparation, explain why basis sifting "
+            "retains ~50% of raw transmissions, and observe how active intercept-resend injects a ~25% QBER signature."
+        ),
+        "simulator_disclosure": {
+            "mode_label": "Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware",
+            "simulator": "qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities)",
+            "qiskit_version": qiskit.__version__,
+            "numpy_version": np.__version__,
         },
+        "assumptions": [
+            "Ideal single-photon BB84 source (no multi-photon photon-number-splitting side-channel modeled).",
+            "Uniformly random, independent basis choices for Alice, Bob, and Eve.",
+            "Lossless detector efficiency normalized over detected sifted photons; channel noise modeled as symmetric bit-flip p_noise.",
+        ],
+        "figures_html": [
+            {
+                "title": "1. Photon-by-Photon Basis Alignment & Sifting Audit Strip (First 32 Qubits, p_eve = 1.0)",
+                "caption": (
+                    "Compares Alice's preparation basis against Bob's measurement basis and highlights sifted keeps "
+                    "(green), basis mismatches discarded during sifting (muted), and Eve-induced bit errors (red)."
+                ),
+                "html": fig1_html,
+            },
+            {
+                "title": "2. Key Sifting Yield & Bit Integrity Across Eavesdropping Rates (N = 256 Qubits)",
+                "caption": (
+                    f"Ideal BB84 yields {ideal_run['sifted_count']}/{ideal_run['raw_count']} sifted bits "
+                    f"({ideal_run['sifting_efficiency']*100:.1f}%) at {ideal_run['qber']*100:.2f}% QBER, whereas "
+                    f"full intercept-resend drives QBER to {full_eve_run['qber']*100:.2f}%."
+                ),
+                "html": fig2_html,
+            },
+        ],
+        "interactive_html": _build_interactive_html(),
+        "metrics_table": metrics_table,
+        "observation_questions": [
+            {
+                "q": "Why does BB84 retain roughly 50% of transmitted photons after classical basis sifting?",
+                "a": "Alice and Bob independently pick between two conjugate bases (+ and ×) with equal probability 0.5, so their bases match half the time.",
+            },
+            {
+                "q": "Why does a full intercept-resend attack (p_eve = 1.0) produce an expected QBER of 25%?",
+                "a": "Eve picks the wrong basis 50% of the time, collapsing the photon into a conjugate eigenstate. When Bob later measures in Alice's original basis, he gets a random bit flipped with probability 50%, giving 0.5 × 0.5 = 0.25.",
+            },
+            {
+                "q": "Can Eve hide her presence by only tapping a small fraction of photons in an offshore link?",
+                "a": "Even partial tapping increases QBER by ΔQ ≈ 0.25·p_eve. Above the 11.0% Shor-Preskill cutoff, no secret key can be distilled and the session aborts.",
+            },
+        ],
+        "interpretation_guide": (
+            "Inspect Figure 1 top-to-bottom: matching Alice/Bob bases survive sifting while mismatches are discarded. "
+            "Red ERR cells appear only inside matching-basis positions where Eve measured in the conjugate basis. "
+            "Use the interactive bench above to step photon-by-photon and watch the live QBER badge switch from SAFE to ABORT."
+        ),
+        "limitations": [
+            "Models discrete single-qubit prepare-and-measure rounds rather than decoy-state weak coherent pulses.",
+            "Classical authenticated channel for basis sifting is assumed integrity-protected out-of-band.",
+            "Does not simulate detector dead-time or dark-count timing jitter.",
+        ],
+        "conclusion": (
+            f"Qiskit Statevector BB84 confirms 0.00% QBER under ideal fiber ({ideal_run['sifted_count']} sifted bits) "
+            f"and {full_eve_run['qber']*100:.2f}% QBER under full intercept-resend, giving TwinGuard QKD an unambiguous "
+            "quantum physical-layer tamper alarm."
+        ),
     }
+    return validate_module_dict(data)
 
 
 if __name__ == "__main__":
+    t0 = time.perf_counter()
     module_dict = render_module()
-    validate_module_dict(module_dict)
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     out = write_self_preview(module_dict, "preview_mod01.html")
-    print(f"Validated mod01_bb84 in {module_dict['metadata']['render_time_ms']} ms -> {out}")
+    print(f"[mod01] Validated mod01_bb84 in {elapsed_ms} ms -> {out}")

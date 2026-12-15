@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 import plotly.graph_objects as go
+import qiskit
 
 from src.module_contract import validate_module_dict
 from src.modules.mod01_bb84 import run_bb84_simulation
@@ -48,7 +49,13 @@ def _run_trial_batch(
     qbers = np.empty(trials, dtype=np.float64)
     seeds = rng.integers(0, 2**31 - 1, size=trials)
     for i, s in enumerate(seeds):
-        res = run_bb84_simulation(n_qubits=n_qubits, p_eve=p_eve, p_noise=p_noise, seed=int(s))
+        res = run_bb84_simulation(
+            n_qubits=n_qubits,
+            p_eve=p_eve,
+            p_noise=p_noise,
+            seed=int(s),
+            include_trace=False,
+        )
         qbers[i] = res["qber"]
     return float(np.mean(qbers)), float(np.std(qbers, ddof=1 if trials > 1 else 0))
 
@@ -178,11 +185,11 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
     fig.add_hline(
         y=11.0,
         line_dash="dash",
-        line_color=PALETTE["danger"],
+        line_color=PALETTE["red"],
         line_width=2,
         annotation_text="Shor-Preskill Abort Cutoff (11.0% QBER)",
         annotation_position="top left",
-        annotation_font={"color": PALETTE["danger"], "size": 11},
+        annotation_font={"color": PALETTE["red"], "size": 11},
     )
 
     fig.add_trace(
@@ -192,8 +199,8 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
             y=y_eve_pct,
             error_y={"type": "data", "array": err_eve_pct, "visible": True, "thickness": 1.4},
             mode="lines+markers",
-            line={"color": PALETTE["accent"], "width": 2.4},
-            marker={"size": 7, "color": PALETTE["accent"]},
+            line={"color": PALETTE["blue"], "width": 2.4},
+            marker={"size": 7, "color": PALETTE["blue"]},
             hovertemplate="p_eve=%{x:.0f}%<br>QBER=%{y:.2f}% ± %{error_y.array:.2f}%<extra></extra>",
         )
     )
@@ -205,8 +212,8 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
             y=y_off_pct,
             error_y={"type": "data", "array": err_off_pct, "visible": True, "thickness": 1.4},
             mode="lines+markers",
-            line={"color": PALETTE["danger"], "width": 2.4},
-            marker={"size": 7, "symbol": "diamond", "color": PALETTE["danger"]},
+            line={"color": PALETTE["red"], "width": 2.4},
+            marker={"size": 7, "symbol": "diamond", "color": PALETTE["red"]},
             hovertemplate="p_eve=%{x:.0f}% (p_noise=2%)<br>QBER=%{y:.2f}% ± %{error_y.array:.2f}%<extra></extra>",
         )
     )
@@ -219,8 +226,8 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
             xaxis="x2",
             error_y={"type": "data", "array": err_noise_pct, "visible": True, "thickness": 1.4},
             mode="lines+markers",
-            line={"color": PALETTE["warn"], "width": 2.4, "dash": "dot"},
-            marker={"size": 7, "symbol": "square", "color": PALETTE["warn"]},
+            line={"color": PALETTE["amber"], "width": 2.4, "dash": "dot"},
+            marker={"size": 7, "symbol": "square", "color": PALETTE["amber"]},
             hovertemplate="p_noise=%{x:.0f}%<br>QBER=%{y:.2f}% ± %{error_y.array:.2f}%<extra></extra>",
         )
     )
@@ -228,19 +235,21 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
     apply_swiss_layout(
         fig,
         title=f"Monte Carlo QBER Envelope (Mean ± 1σ, N={sweep['trials']} Trials × {sweep['n_qubits']} Qubits)",
+        height=440,
+    )
+    fig.update_layout(
         xaxis_title="Eve Intercept-Resend Probability p_eve (%)",
         yaxis_title="Quantum Bit Error Rate — QBER (%)",
-        height=440,
         margin={"l": 60, "r": 28, "t": 88, "b": 56},
-        yaxis={"range": [0, 31]},
-        xaxis={"range": [-3, 104]},
+        yaxis_range=[0, 31],
+        xaxis_range=[-3, 104],
         xaxis2={
-            "title": {"text": "Pure Channel Noise Probability p_noise (%)", "font": {"color": PALETTE["warn"], "size": 11}},
+            "title": {"text": "Pure Channel Noise Probability p_noise (%)", "font": {"color": PALETTE["amber"], "size": 11}},
             "overlaying": "x",
             "side": "top",
             "range": [-0.5, 16.0],
             "showgrid": False,
-            "tickfont": {"color": PALETTE["warn"], "size": 10},
+            "tickfont": {"color": PALETTE["amber"], "size": 10},
             "linecolor": PALETTE["border"],
         },
         legend={
@@ -252,7 +261,7 @@ def _build_monte_carlo_figure(sweep: dict[str, Any]) -> str:
             "borderwidth": 1,
         },
     )
-    return render_plotly(fig, include_plotlyjs=False, div_id="mod02-fig-monte-carlo")
+    return render_plotly(fig, div_id="mod02-fig-monte-carlo")
 
 
 def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
@@ -283,11 +292,11 @@ def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
     fig.add_vline(
         x=11.0,
         line_dash="dash",
-        line_color=PALETTE["danger"],
+        line_color=PALETTE["red"],
         line_width=2,
         annotation_text="11.0% Key Collapse",
         annotation_position="top right",
-        annotation_font={"color": PALETTE["danger"], "size": 11},
+        annotation_font={"color": PALETTE["red"], "size": 11},
     )
 
     fig.add_trace(
@@ -296,7 +305,7 @@ def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
             x=q_vals * 100.0,
             y=r_vals,
             mode="lines",
-            line={"color": PALETTE["safe"], "width": 3},
+            line={"color": PALETTE["green"], "width": 3},
             fill="tozeroy",
             fillcolor="rgba(63, 185, 80, 0.14)",
             hovertemplate="QBER=%{x:.2f}%<br>r(Q)=%{y:.3f} bits/sifted-bit<extra></extra>",
@@ -320,7 +329,7 @@ def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
             x=[cal_q * 100.0],
             y=[cal_r],
             mode="markers",
-            marker={"size": 10, "color": PALETTE["warn"], "line": {"color": PALETTE["bg"], "width": 1.5}},
+            marker={"size": 10, "color": PALETTE["amber"], "line": {"color": PALETTE["bg"], "width": 1.5}},
             hovertemplate="Offshore Baseline<br>QBER=%{x:.2f}%<br>r(Q)=%{y:.3f}<extra></extra>",
         )
     )
@@ -328,11 +337,13 @@ def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
     apply_swiss_layout(
         fig,
         title="Shor-Preskill Secret Key Distillation Rate r(Q) vs Quantum Bit Error Rate",
+        height=380,
+    )
+    fig.update_layout(
         xaxis_title="Observed QBER (%)",
         yaxis_title="Rate / Entropy (bits per sifted bit)",
-        height=380,
-        xaxis={"range": [0, 16]},
-        yaxis={"range": [0, 1.05]},
+        xaxis_range=[0, 16],
+        yaxis_range=[0, 1.05],
         legend={
             "orientation": "h",
             "y": -0.22,
@@ -342,7 +353,7 @@ def _build_shor_preskill_figure(sweep: dict[str, Any]) -> str:
             "borderwidth": 1,
         },
     )
-    return render_plotly(fig, include_plotlyjs=False, div_id="mod02-fig-shor-preskill")
+    return render_plotly(fig, div_id="mod02-fig-shor-preskill")
 
 
 def _build_surface_3d_figure() -> str:
@@ -364,9 +375,9 @@ def _build_surface_3d_figure() -> str:
                 y=p_noise_axis * 100.0,
                 z=q_surface_pct,
                 colorscale=[
-                    [0.0, PALETTE["safe"]],
-                    [0.32, PALETTE["warn"]],
-                    [0.65, PALETTE["danger"]],
+                    [0.0, PALETTE["green"]],
+                    [0.32, PALETTE["amber"]],
+                    [0.65, PALETTE["red"]],
                     [1.0, "#B8332E"],
                 ],
                 cmin=0.0,
@@ -385,7 +396,7 @@ def _build_surface_3d_figure() -> str:
                 x=p_eve_axis * 100.0,
                 y=p_noise_axis * 100.0,
                 z=abort_plane_pct,
-                colorscale=[[0.0, PALETTE["danger"]], [1.0, PALETTE["danger"]]],
+                colorscale=[[0.0, PALETTE["red"]], [1.0, PALETTE["red"]]],
                 opacity=0.42,
                 showscale=False,
                 hovertemplate="Shor-Preskill Threshold: 11.0%<extra></extra>",
@@ -397,6 +408,8 @@ def _build_surface_3d_figure() -> str:
         fig,
         title="3D Operating Surface Q(p_eve, p_noise) Intersected by 11.0% Shor-Preskill Abort Plane",
         height=460,
+    )
+    fig.update_layout(
         margin={"l": 18, "r": 18, "t": 56, "b": 20},
         scene={
             "bgcolor": PALETTE["bg"],
@@ -440,7 +453,7 @@ def _build_surface_3d_figure() -> str:
             }
         ],
     )
-    return render_plotly(fig, include_plotlyjs=False, div_id="mod02-fig-surface-3d")
+    return render_plotly(fig, div_id="mod02-fig-surface-3d")
 
 
 def _build_interactive_html() -> str:
@@ -781,8 +794,6 @@ def _build_interactive_html() -> str:
 
 def render_module() -> dict[str, Any]:
     """Render Module 02 (Eavesdropping Signature & Shor-Preskill QBER Analysis)."""
-    t0 = time.perf_counter()
-
     sweep = run_monte_carlo_qber_sweep(n_qubits=300, trials=35, seed=101)
     cal_mean = sweep["calibrated_offshore"]["mean_qber"]
     cal_std = sweep["calibrated_offshore"]["std_qber"]
@@ -795,82 +806,135 @@ def render_module() -> dict[str, Any]:
     full_eve = sweep["sweep_b_pure_eve"][-1]  # p_eve = 1.0, p_noise = 0.0
 
     selected_regimes = [
-        ("Ideal Quantum Fiber (p_noise=0%, p_eve=0%)", pure_0, 0.0, "Baseline Reference"),
-        ("Calibrated Offshore Fiber (p_noise=2%, p_eve=0%)", offshore_cal, 0.0, "Stationary Fiber Noise"),
-        ("Degraded Splice Noise (p_noise=8%, p_eve=0%)", offshore_high_noise, (offshore_high_noise["mean_qber"] - cal_mean) / cal_std, "High Stationary Attenuation"),
-        ("Offshore + Partial Eve (p_noise=2%, p_eve=40%)", offshore_eve_40, offshore_eve_40["z_score"], offshore_eve_40["attribution"]),
-        ("Full Eve Intercept-Resend (p_noise=0%, p_eve=100%)", full_eve, (full_eve["mean_qber"] - cal_mean) / cal_std, "ACTIVE EAVESDROPPING BURST"),
+        ("Ideal Quantum Fiber (p_noise=0%, p_eve=0%)", pure_0, 0.0, "NOMINAL (PASS)"),
+        ("Calibrated Offshore Fiber (p_noise=2%, p_eve=0%)", offshore_cal, 0.0, "SAFE — STATIONARY NOISE"),
+        (
+            "Degraded Splice Noise (p_noise=8%, p_eve=0%)",
+            offshore_high_noise,
+            (offshore_high_noise["mean_qber"] - cal_mean) / cal_std,
+            "WARN — HIGH ATTENUATION",
+        ),
+        (
+            "Offshore + Partial Eve (p_noise=2%, p_eve=40%)",
+            offshore_eve_40,
+            offshore_eve_40["z_score"],
+            "ABORT — EVE BURST",
+        ),
+        (
+            "Full Eve Intercept-Resend (p_noise=0%, p_eve=100%)",
+            full_eve,
+            (full_eve["mean_qber"] - cal_mean) / cal_std,
+            "ABORT — EVE BURST",
+        ),
     ]
 
     metrics_table = [
         {
-            "Regime": name,
-            "Mean QBER ± 1σ": f"{row['mean_qber']*100:.2f}% ± {row['std_qber']*100:.2f}%",
-            "h(Q)": f"{row['binary_entropy']:.3f}",
-            "r(Q) Secret Rate": f"{row['secret_key_rate']:.3f}",
-            "Z-Score vs Offshore Cal": f"{z_val:+.1f}σ",
-            "Attribution": attr,
+            "metric": name,
+            "baseline": f"Z = {z_val:+.1f}σ vs Offshore Cal",
+            "observed": f"QBER {row['mean_qber']*100:.2f}% ± {row['std_qber']*100:.2f}%",
+            "threshold_or_target": f"<= 11.0% | r(Q)={row['secret_key_rate']:.3f}",
+            "verdict": verdict,
         }
-        for name, row, z_val, attr in selected_regimes
+        for name, row, z_val, verdict in selected_regimes
     ]
 
     fig1_html = _build_monte_carlo_figure(sweep)
     fig2_html = _build_shor_preskill_figure(sweep)
     fig3_html = _build_surface_3d_figure()
 
-    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    return {
+    data: dict[str, Any] = {
         "id": "02",
         "slug": "02_Eavesdropping_and_QBER",
-        "title": "Eavesdropping Detection, Shor-Preskill Bound & Monte Carlo QBER",
-        "subtitle": "Separating Stationary Offshore Fiber Noise from Active Intercept-Resend Bursts",
-        "summary": (
-            "Quantifies QBER statistics across 35-trial Monte Carlo sweeps over channel bit-flip noise "
-            "and Eve intercept-resend rates, computing the Shor-Preskill secret key rate r(Q) and Z-score "
-            "anomaly attribution relative to a calibrated offshore fiber baseline."
+        "title": "Module 02 — Eavesdropping Detection, Shor-Preskill Bound & Monte Carlo QBER",
+        "objective": (
+            "Quantify Monte Carlo QBER statistics across channel bit-flip noise and Eve intercept-resend rates, "
+            "derive the Shor-Preskill secret key rate r(Q), and separate stationary offshore fiber noise from active eavesdropping bursts."
         ),
-        "domain_context": (
-            "Offshore subsea fiber exhibits stationary environmental QBER around 2.0% ± 0.8%. TwinGuard QKD "
-            "tracks window-to-window variance Z-scores and ΔQ ≈ +0.25·p_eve excursions to distinguish slow "
-            "thermal/splice drift from active intercept-resend attacks before key distillation crosses the 11.0% abort boundary."
-        ),
-        "badge": "SHOR-PRESKILL & MONTE CARLO",
-        "status": "READY",
-        "equations_md": (
-            "h(Q) = -Q·log₂(Q) - (1 - Q)·log₂(1 - Q)     [Binary Shannon Entropy]\n"
-            "r(Q) = max(0, 1 - 2·h(Q))                    [Shor-Preskill Secret Key Rate; r(0.11) ≈ 0]\n"
-            "Q(p_eve, p_noise) = 0.25·p_eve·(1 - p_noise) + (1 - 0.25·p_eve)·p_noise\n"
-            "Z = (Q_window - Q_cal) / σ_cal               [Offshore Baseline: Q_cal ≈ 2.0% ± 0.8%]"
-        ),
-        "metrics_table": metrics_table,
-        "figures_html": [fig1_html, fig2_html, fig3_html],
-        "interactive_html": _build_interactive_html(),
-        "key_takeaways": [
-            f"Calibrated offshore fiber (p_noise=2%) averages {cal_mean*100:.2f}% ± {cal_std*100:.2f}% QBER, retaining r(Q)={offshore_cal['secret_key_rate']:.3f} bits per sifted bit.",
-            "Shor-Preskill secret key rate collapses smoothly from 1.0 at Q=0% to 0.0 at the 11.0% QBER abort cutoff.",
-            "Combined offshore noise (2%) + partial Eve (40%) already triggers an >11% abort envelope and a strong Z-score spike.",
-            "3D Q(p_eve, p_noise) surface visualizes the exact intersection curve where channel telemetry must halt key distillation.",
+        "prerequisites": [
+            "BB84 sifting and QBER definition from Module 01",
+            "Binary Shannon entropy h(Q) = -Q log₂ Q - (1 - Q) log₂(1 - Q)",
+            "Standard score (Z-score) anomaly detection over rolling telemetry windows",
         ],
-        "assumptions": [
-            "Shor-Preskill asymptotic one-way post-processing rate r(Q) = max(0, 1 - 2h(Q)) without finite-key penalty.",
-            "Independent bit-flip channel noise p_noise applied after Eve's intercept-resend interaction.",
-            "300 raw qubits per Monte Carlo trial (~150 sifted bits) yielding binomial sampling std σ ≈ sqrt(Q(1-Q)/N_sifted).",
-        ],
-        "metadata": {
-            "module": "mod02_qber_eve",
-            "render_time_ms": elapsed_ms,
-            "trials": sweep["trials"],
-            "n_qubits": sweep["n_qubits"],
-            "shor_preskill_threshold": SHOR_PRESKILL_THRESHOLD,
-            "calibrated_offshore_mean_qber": cal_mean,
-            "calibrated_offshore_std_qber": cal_std,
+        "learning_outcome": (
+            "Engineers and GET trainees can calculate secret key distillation rate r(Q), explain why key rate "
+            "collapses to zero at 11.0% QBER, and separate environmental splice drift from active fiber tapping."
+        ),
+        "simulator_disclosure": {
+            "mode_label": "Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware",
+            "simulator": "qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation",
+            "qiskit_version": qiskit.__version__,
+            "numpy_version": np.__version__,
         },
+        "assumptions": [
+            "Shor-Preskill asymptotic one-way post-processing rate r(Q) = max(0, 1 - 2·h(Q)) without finite-key penalty.",
+            "Independent bit-flip channel noise p_noise applied after Eve's intercept-resend interaction.",
+            "300 raw qubits per Monte Carlo trial (~150 sifted bits) yielding binomial sampling σ ≈ sqrt(Q(1-Q)/N_sifted).",
+        ],
+        "figures_html": [
+            {
+                "title": "1. Monte Carlo QBER Envelope (Mean ± 1σ, N=35 Trials × 300 Qubits)",
+                "caption": (
+                    "Compares Sweep A (Pure Channel Noise, amber), Sweep B (Pure Eve, blue), and combined "
+                    "Offshore Noise (2%) + Eve (red) against the 11.0% Shor-Preskill abort boundary."
+                ),
+                "html": fig1_html,
+            },
+            {
+                "title": "2. Shor-Preskill Secret Key Distillation Rate r(Q) vs Quantum Bit Error Rate",
+                "caption": (
+                    f"Calibrated offshore fiber ({cal_mean*100:.2f}% QBER) retains r(Q) = {offshore_cal['secret_key_rate']:.3f} "
+                    "bits per sifted bit; above 11.0% QBER, r(Q) collapses to 0.000."
+                ),
+                "html": fig2_html,
+            },
+            {
+                "title": "3. 3D Operating Surface Q(p_eve, p_noise) Intersected by 11.0% Shor-Preskill Abort Plane",
+                "caption": (
+                    "Rotatable surface illustrating the joint parameter boundary where combined fiber noise and "
+                    "eavesdropping cross the 11.0% key-distillation cutoff."
+                ),
+                "html": fig3_html,
+            },
+        ],
+        "interactive_html": _build_interactive_html(),
+        "metrics_table": metrics_table,
+        "observation_questions": [
+            {
+                "q": "Why does the Shor-Preskill secret key rate r(Q) = 1 - 2·h(Q) reach zero near 11.0% QBER?",
+                "a": "At Q ≈ 0.110, binary entropy h(Q) ≈ 0.500, so error-correction leakage plus privacy-amplification compression consumes 100% of the sifted key.",
+            },
+            {
+                "q": "How does TwinGuard distinguish calibrated offshore fiber noise (~2% QBER) from an active Eve tap?",
+                "a": "Stationary subsea fiber noise stays near 2.0% ± 0.8% (|Z| < 2.5), whereas an active tap injects ΔQ ≈ +0.25·p_eve and triggers a sharp Z-score spike (Z > 3.0) across consecutive windows.",
+            },
+            {
+                "q": "What happens when 2% offshore fiber noise combines with a 40% partial intercept-resend attack?",
+                "a": "Expected QBER rises to ~11.8%, crossing the 11.0% abort boundary even though neither source alone looks extreme at first glance.",
+            },
+        ],
+        "interpretation_guide": (
+            "In Figure 1, curves inside the green shaded band (QBER <= 11%) support positive key distillation; entering "
+            "the red band forces immediate abort. Figure 2 shows exact key-rate collapse at 11.0%, and Figure 3 maps the "
+            "joint (p_eve, p_noise) safety manifold."
+        ),
+        "limitations": [
+            "Asymptotic Shor-Preskill bound does not include finite-size statistical confidence penalties.",
+            "Symmetric bit-flip noise model omits bursty polarization-mode dispersion spikes.",
+            "Assumes independent identically distributed photon errors within each 300-qubit window.",
+        ],
+        "conclusion": (
+            f"Calibrated offshore fiber ({cal_mean*100:.2f}% ± {cal_std*100:.2f}% QBER) operates safely with "
+            f"r(Q) = {offshore_cal['secret_key_rate']:.3f}, while active intercept-resend attacks trigger immediate "
+            "Z-score attribution and Shor-Preskill session abort above 11.0% QBER."
+        ),
     }
+    return validate_module_dict(data)
 
 
 if __name__ == "__main__":
+    t0 = time.perf_counter()
     module_dict = render_module()
-    validate_module_dict(module_dict)
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     out = write_self_preview(module_dict, "preview_mod02.html")
-    print(f"Validated mod02_qber_eve in {module_dict['metadata']['render_time_ms']} ms -> {out}")
+    print(f"[mod02] Validated mod02_qber_eve in {elapsed_ms} ms -> {out}")

@@ -30,7 +30,7 @@ def test_mod01_contract_and_speed() -> None:
     mod = render_mod01()
     elapsed = time.perf_counter() - t0
 
-    assert validate_module_dict(mod) is True
+    assert validate_module_dict(mod) == mod
     assert all(k in mod for k in REQUIRED_KEYS)
     assert mod["id"] == "01"
     assert mod["slug"] == "01_BB84_Simulation"
@@ -43,7 +43,7 @@ def test_mod02_contract_and_speed() -> None:
     mod = render_mod02()
     elapsed = time.perf_counter() - t0
 
-    assert validate_module_dict(mod) is True
+    assert validate_module_dict(mod) == mod
     assert all(k in mod for k in REQUIRED_KEYS)
     assert mod["id"] == "02"
     assert mod["slug"] == "02_Eavesdropping_and_QBER"
