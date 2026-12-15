@@ -114,7 +114,6 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
     return f"""
     <section id="panel-{html.escape(mod['id'])}" class="tab-panel{active_cls}" role="tabpanel" aria-labelledby="tab-{html.escape(mod['id'])}"{hidden_attr}>
       <div class="module-hero card">
-        <div class="module-kicker mono">MODULE {html.escape(mod["id"])} · {html.escape(mod["slug"])}</div>
         <h2 class="module-title">{html.escape(mod["title"])}</h2>
         <div class="disclosure-banner">
           <span class="disclosure-pill">{html.escape(disc["mode_label"])}</span>
@@ -198,7 +197,6 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
 def _render_empty_shell() -> str:
     return """
     <section class="card empty-shell">
-      <div class="module-kicker mono">PHASE 0 BOOTSTRAP COMPLETE · 0 MODULES REGISTERED</div>
       <h2 class="module-title">Awaiting Vertical-Slice QKD Modules (<code>src/modules/mod0*.py</code>)</h2>
       <p>
         The TwinGuard QKD auto-assembler, immutable 15-key contract validator, Swiss Precision dark theme,
@@ -283,6 +281,10 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       --font-mono: {FONTS["mono"]};
     }}
     * {{ box-sizing: border-box; }}
+    ::selection {{
+      background: rgba(91, 164, 245, 0.28);
+      color: var(--text);
+    }}
     html, body {{
       margin: 0;
       padding: 0;
@@ -291,6 +293,7 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       font-family: var(--font-sans);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      scrollbar-color: var(--border) var(--bg);
     }}
     .page-shell {{
       max-width: 1320px;
@@ -313,16 +316,17 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       font-family: var(--font-serif);
       font-size: clamp(2.1rem, 3.6vw, 3rem);
       font-weight: 400;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       margin: 0;
       line-height: 1.05;
+      text-wrap: balance;
     }}
     .brand-subtitle {{
       margin: 8px 0 0;
       color: var(--muted);
       font-style: italic;
       font-size: 1rem;
-      max-width: 820px;
+      max-width: 72ch;
     }}
     .badge-row {{
       display: flex;
@@ -331,6 +335,9 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       margin-top: 16px;
     }}
     .header-badge {{
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font-family: var(--font-mono);
       font-size: 0.76rem;
       padding: 4px 10px;
@@ -340,24 +347,38 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       color: var(--text);
       letter-spacing: 0.02em;
     }}
-    .mono {{ font-family: var(--font-mono); }}
+    .status-dot {{
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }}
+    .dot-blue {{ background: var(--blue); }}
+    .dot-green {{ background: var(--green); }}
+    .dot-amber {{ background: var(--amber); }}
+    .mono {{
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }}
     .tab-bar {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
     }}
     .tab-btn {{
       appearance: none;
+      width: 100%;
       background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 14px;
+      padding: 11px 14px;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 10px;
+      text-align: left;
       font-family: var(--font-sans);
       font-size: 0.88rem;
       transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
@@ -366,17 +387,29 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       border-color: var(--blue);
       color: var(--text);
     }}
+    .tab-btn:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {{
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }}
     .tab-btn.is-active {{
       background: var(--surface-alt);
       border-color: var(--blue);
       color: var(--text);
     }}
+    .tab-label {{
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }}
     .tab-id {{
       font-size: 0.78rem;
       color: var(--blue);
       background: rgba(91, 164, 245, 0.12);
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
+      flex-shrink: 0;
     }}
     .tab-panel {{
       display: none;
@@ -390,13 +423,7 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 18px 20px;
-    }}
-    .module-kicker {{
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--blue);
-      margin-bottom: 6px;
+      min-width: 0;
     }}
     .module-title {{
       font-family: var(--font-serif);
@@ -404,6 +431,7 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       font-weight: 400;
       margin: 0 0 12px;
       line-height: 1.15;
+      text-wrap: balance;
     }}
     .disclosure-banner {{
       display: flex;
@@ -413,7 +441,6 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       padding: 10px 14px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-left: 3px solid var(--blue);
       border-radius: 6px;
     }}
     .disclosure-pill {{
@@ -449,17 +476,27 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
     }}
     .figures-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
-      gap: 16px;
+      grid-template-columns: 1fr;
+      gap: 18px;
     }}
     .figure-card h3 {{
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       font-size: 1rem;
       font-weight: 600;
     }}
     .plot-container {{
       width: 100%;
       overflow: hidden;
+    }}
+    .plot-container .js-plotly-plot,
+    .plot-container .plotly-graph-div {{
+      width: 100% !important;
+    }}
+    .mod04-registers > :last-child {{
+      grid-column: 1 / -1;
+    }}
+    .mod01-table-wrap {{
+      padding: 8px 12px;
     }}
     .figure-caption {{
       margin: 10px 0 0;
@@ -477,6 +514,7 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       width: 100%;
       border-collapse: collapse;
       font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
     }}
     .metrics-table th, .metrics-table td {{
       padding: 10px 12px;
@@ -507,9 +545,9 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       border-color: rgba(63, 185, 80, 0.35);
     }}
     .badge-red {{
-      color: var(--red);
-      background: rgba(229, 83, 75, 0.12);
-      border-color: rgba(229, 83, 75, 0.35);
+      color: #F48781;
+      background: rgba(229, 83, 75, 0.14);
+      border-color: rgba(244, 135, 129, 0.4);
     }}
     .badge-amber {{
       color: var(--amber);
@@ -551,7 +589,12 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       justify-content: space-between;
       gap: 10px;
     }}
-    @media (max-width: 640px) {{
+    @media (min-width: 681px) and (max-width: 1080px) {{
+      .pedagogy-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+      .pedagogy-grid > :last-child {{ grid-column: 1 / -1; }}
+    }}
+    @media (max-width: 680px) {{
+      .tab-bar {{ grid-template-columns: 1fr; }}
       .figures-grid {{ grid-template-columns: 1fr; }}
       .two-col-grid {{ grid-template-columns: 1fr; }}
     }}
@@ -569,10 +612,10 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
         </div>
       </div>
       <div class="badge-row">
-        <span class="header-badge">[Qiskit Statevector Verified]</span>
-        <span class="header-badge">[Shor-Preskill 11% Guard]</span>
-        <span class="header-badge">[NIST ML-DSA Classical Auth]</span>
-        <span class="header-badge">[Offline-Ready]</span>
+        <span class="header-badge"><span class="status-dot dot-blue"></span>Qiskit Statevector Verified</span>
+        <span class="header-badge"><span class="status-dot dot-amber"></span>Shor-Preskill 11% Guard</span>
+        <span class="header-badge"><span class="status-dot dot-green"></span>NIST ML-DSA Classical Auth</span>
+        <span class="header-badge"><span class="status-dot dot-green"></span>Offline-Ready</span>
       </div>
     </header>
 
@@ -590,6 +633,15 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
     (function () {{
       const tabs = document.querySelectorAll('.tab-btn');
       const panels = document.querySelectorAll('.tab-panel');
+      function resizeVisiblePlots(scope) {{
+        if (!window.Plotly) return;
+        const root = scope || document.querySelector('.tab-panel.is-active') || document;
+        requestAnimationFrame(() => {{
+          root.querySelectorAll('.js-plotly-plot').forEach((el) => {{
+            try {{ window.Plotly.Plots.resize(el); }} catch (_e) {{}}
+          }});
+        }});
+      }}
       tabs.forEach((btn) => {{
         btn.addEventListener('click', () => {{
           const targetId = btn.getAttribute('data-target');
@@ -602,13 +654,15 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
             const isTarget = panel.id === targetId;
             panel.classList.toggle('is-active', isTarget);
             panel.hidden = !isTarget;
-            if (isTarget) {{
-              if (window.Plotly) {{
-                panel.querySelectorAll('.js-plotly-plot').forEach(el => window.Plotly.Plots.resize(el));
-              }}
-            }}
+            if (isTarget) resizeVisiblePlots(panel);
           }});
         }});
+      }});
+      window.addEventListener('load', () => resizeVisiblePlots());
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {{
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => resizeVisiblePlots(), 120);
       }});
     }})();
   </script>

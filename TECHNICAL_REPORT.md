@@ -1,6 +1,6 @@
 # TwinGuard QKD — Technical Defense & Architecture Report
 
-> **Auto-Generated:** 2026-12-15 07:14 UTC · **Event:** VIT Chennai Quantum-Learn-A-Thon Round 2 Finals · **Discovered Modules:** 4
+> **Auto-Generated:** 2026-12-15 07:24 UTC · **Event:** VIT Chennai Quantum-Learn-A-Thon Round 2 Finals · **Discovered Modules:** 4
 
 ---
 
@@ -18,11 +18,11 @@ Alongside operational telemetry protection, TwinGuard embeds a **Corporate GET (
 
 | Scope | Mode Label | Backend / Runtime | Qiskit | NumPy | Plotly |
 | --- | --- | --- | --- | --- | --- |
-| Assembler Baseline | Runtime Environment | Python 3.12.0 / pytest 9.2.0 | 2.6.3 | 2.5.2 | 7.2.0 |
-| Module 01 (`01_BB84_Simulation`) | Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities) | 2.6.3 | 2.5.2 | 7.2.0 |
-| Module 02 (`02_Eavesdropping_and_QBER`) | Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware | qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation | 2.6.3 | 2.5.2 | 7.2.0 |
-| Module 03 (`03_QRNG_and_Secondary_Protocols`) | Qiskit Statevector Simulation + Inline JS Bench (Analogy) — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (exact unitary evolution & Born-rule sampling) | 2.6.3 | 2.5.2 | 7.2.0 |
-| Module 04 (`04_Secure_Communication_Demo`) | Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation | qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer) | 2.6.3 | 2.5.2 | 7.2.0 |
+| Assembler Baseline | Runtime Environment | Python 3.11.9 / pytest 9.1.1 | 2.6.3 | 2.4.6 | 7.2.0 |
+| Module 01 (`01_BB84_Simulation`) | Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities) | 2.6.3 | 2.4.6 | 7.2.0 |
+| Module 02 (`02_Eavesdropping_and_QBER`) | Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware | qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation | 2.6.3 | 2.4.6 | 7.2.0 |
+| Module 03 (`03_QRNG_and_Secondary_Protocols`) | Qiskit Statevector Simulation + Inline JS Bench (Analogy) — Not Physical Photon Hardware | qiskit.quantum_info.Statevector (exact unitary evolution & Born-rule sampling) | 2.6.3 | 2.4.6 | 7.2.0 |
+| Module 04 (`04_Secure_Communication_Demo`) | Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation | qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer) | 2.6.3 | 2.4.6 | 7.2.0 |
 
 ---
 
@@ -30,7 +30,7 @@ Alongside operational telemetry protection, TwinGuard embeds a **Corporate GET (
 
 ### Module 01: Module 01 — BB84 Quantum State Preparation, Sifting & Intercept-Resend (`01_BB84_Simulation`)
 
-- **Disclosure:** Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities)` (Qiskit `2.6.3`, NumPy `2.5.2`)
+- **Disclosure:** Qiskit Statevector Born-Rule Simulation + Inline JS Photon Bench — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector (precomputed canonical 1-qubit Born probabilities)` (Qiskit `2.6.3`, NumPy `2.4.6`)
 - **Objective:** Simulate Alice's random bit/basis encoding into rectilinear (+) and diagonal (×) single-photon states via Qiskit Statevector Born-rule sampling, followed by optional Eve intercept-resend attacks and Bob's classical basis sifting.
 - **Prerequisites:** Single-qubit states |0⟩, |1⟩ (rectilinear +) and |+⟩, |-⟩ (diagonal ×); Born measurement rule P(m | ψ) = |⟨m | ψ⟩|²; Quantum no-cloning theorem and conjugate-basis disturbance
 - **Expected Learning Outcome:** Engineers and GET trainees can trace single-photon BB84 preparation, explain why basis sifting retains ~50% of raw transmissions, and observe how active intercept-resend injects a ~25% QBER signature.
@@ -77,7 +77,7 @@ Qiskit Statevector BB84 confirms 0.00% QBER under ideal fiber (122 sifted bits) 
 
 ### Module 02: Module 02 — Eavesdropping Detection, Shor-Preskill Bound & Monte Carlo QBER (`02_Eavesdropping_and_QBER`)
 
-- **Disclosure:** Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation` (Qiskit `2.6.3`, NumPy `2.5.2`)
+- **Disclosure:** Qiskit Statevector Monte Carlo Sweep (35 Trials) + Inline JS Analyzer — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector via mod01_bb84.run_bb84_simulation` (Qiskit `2.6.3`, NumPy `2.4.6`)
 - **Objective:** Quantify Monte Carlo QBER statistics across channel bit-flip noise and Eve intercept-resend rates, derive the Shor-Preskill secret key rate r(Q), and separate stationary offshore fiber noise from active eavesdropping bursts.
 - **Prerequisites:** BB84 sifting and QBER definition from Module 01; Binary Shannon entropy h(Q) = -Q log₂ Q - (1 - Q) log₂(1 - Q); Standard score (Z-score) anomaly detection over rolling telemetry windows
 - **Expected Learning Outcome:** Engineers and GET trainees can calculate secret key distillation rate r(Q), explain why key rate collapses to zero at 11.0% QBER, and separate environmental splice drift from active fiber tapping.
@@ -125,7 +125,7 @@ Calibrated offshore fiber (1.83% ± 1.04% QBER) operates safely with r(Q) = 0.73
 
 ### Module 03: Module 03 — Quantum Randomness (QRNG), B92 Filtering & E91 Bell-CHSH Verification (`03_QRNG_and_Secondary_Protocols`)
 
-- **Disclosure:** Qiskit Statevector Simulation + Inline JS Bench (Analogy) — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector (exact unitary evolution & Born-rule sampling)` (Qiskit `2.6.3`, NumPy `2.5.2`)
+- **Disclosure:** Qiskit Statevector Simulation + Inline JS Bench (Analogy) — Not Physical Photon Hardware — `qiskit.quantum_info.Statevector (exact unitary evolution & Born-rule sampling)` (Qiskit `2.6.3`, NumPy `2.4.6`)
 - **Objective:** Benchmark Qiskit Hadamard QRNG entropy against deterministic PRNGs, implement B92 two-state conclusive filtering, and verify E91 entanglement security via CHSH Bell violation |S| > 2.
 - **Prerequisites:** Single-qubit superposition (H|0> = |+>) and Born-rule measurement probabilities; Two-qubit Bell state |Phi+> = (|00> + |11>)/sqrt(2) and spin correlations; Shannon entropy and hypothesis testing (Chi-Square / Runs p-values); BB84 basis sifting fundamentals from Module 01
 - **Expected Learning Outcome:** Engineers and GET trainees can audit quantum vs. classical random bitstreams, quantify B92's 25% conclusive sifting tradeoff, and diagnose entanglement-breaking attacks using the CHSH |S| = 2.000 boundary.
@@ -179,7 +179,7 @@ True quantum entropy (QRNG) is a prerequisite for QKD basis unpredictability, B9
 
 ### Module 04: Trusted-Node QKD Relay & TwinGuard Telemetry Encryption (`04_Secure_Communication_Demo`)
 
-- **Disclosure:** Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation — `qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer)` (Qiskit `2.6.3`, NumPy `2.5.2`)
+- **Disclosure:** Exact Qiskit Statevector Physics + Classical Trusted-Relay & OTP Emulation — `qiskit.quantum_info.Statevector (seeded np.random.default_rng, no qiskit-aer)` (Qiskit `2.6.3`, NumPy `2.4.6`)
 - **Objective:** Demonstrate end-to-end 3-node trusted-relay QKD key forwarding (Offshore Rig A → Coastal Relay R1 → Chennai Command B) using Qiskit Statevector BB84 hops, NIST ML-DSA authenticated XOR masking (P_relay = K1 ⊕ K2), and lossless One-Time Pad / AES-256-CTR encryption of live 41-byte spatial digital twin telemetry.
 - **Prerequisites:** Module 01 BB84 sifting and Shor–Preskill 11% QBER abort rule; Bitwise XOR properties (K1 ⊕ K2 ⊕ K2 = K1) and One-Time Pad secrecy; Post-quantum classical authentication (Round 1 NIST ML-DSA / Dilithium)
 - **Expected Learning Outcome:** Engineers can construct and audit a multi-hop trusted-relay QKD architecture, verify zero Shannon leakage of P_relay without K2, enforce automatic key abort on fiber eavesdropping, and articulate the insider-compromise boundary of classical trusted relays.
