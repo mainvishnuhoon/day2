@@ -6,6 +6,14 @@ TwinGuard QKD is an interactive Quantum Key Distribution (QKD) simulation suite 
 
 ---
 
+## Live Interactive Web App
+
+- **Live Deployment:** https://day2-webapp.vercel.app/
+
+Launch the full multi-module TwinGuard QKD simulator, Plotly telemetry analytics, and GET upskilling workbench directly in your browser.
+
+---
+
 ## Architecture & Modules
 
 | Module | File | Scope |
@@ -26,13 +34,14 @@ pytest -v
 python scripts/assemble_app.py
 ```
 
+- **Live Web App:** https://day2-webapp.vercel.app/
 - **Offline Web App:** Open `webapp/index.html` directly in any browser (bundles local `webapp/plotly.min.js`, zero internet required).
 - **Executable Notebook:** `QKD_Prototype.ipynb`
 - **Technical Report:** `TECHNICAL_REPORT.md`
 
 ### Static Deployment (Vercel)
 
-Deploy `webapp/` as a static site (do not deploy the repo root as a Python function):
+Deployed live at https://day2-webapp.vercel.app/ from `webapp/` as a static site (do not deploy the repo root as a Python function):
 
 - **Root Directory:** `webapp`
 - **Framework Preset:** `Other`
