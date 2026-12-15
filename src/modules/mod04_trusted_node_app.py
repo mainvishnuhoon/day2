@@ -33,22 +33,34 @@ SHOR_PRESKILL_QBER_LIMIT = 0.11
 TARGET_SIFTED_BITS = 336  # 42 bytes (> 41-byte / 328-bit default telemetry)
 
 
+def _precompute_bb84_probs() -> dict[tuple[int, int, int], np.ndarray]:
+    """Precompute canonical 1-qubit BB84 Born probabilities via Qiskit Statevector."""
+    table: dict[tuple[int, int, int], np.ndarray] = {}
+    for prep_bit in (0, 1):
+        for prep_basis in (0, 1):
+            for meas_basis in (0, 1):
+                qc = QuantumCircuit(1)
+                if prep_bit == 1:
+                    qc.x(0)
+                if prep_basis == 1:
+                    qc.h(0)
+                if meas_basis == 1:
+                    qc.h(0)
+                probs = Statevector.from_instruction(qc).probabilities()
+                probs = np.clip(probs, 0.0, 1.0)
+                probs = probs / probs.sum()
+                table[(prep_bit, prep_basis, meas_basis)] = probs
+    return table
+
+
+_BB84_PROBS: dict[tuple[int, int, int], np.ndarray] = _precompute_bb84_probs()
+
+
 def _measure_bb84_qubit(
     prep_bit: int, prep_basis: int, meas_basis: int, rng: np.random.Generator
 ) -> int:
-    """Prepare a 1-qubit BB84 state and measure in meas_basis via Qiskit Statevector."""
-    qc = QuantumCircuit(1)
-    if prep_bit == 1:
-        qc.x(0)
-    if prep_basis == 1:
-        qc.h(0)
-    if meas_basis == 1:
-        qc.h(0)
-    probs = Statevector.from_instruction(qc).probabilities()
-    # Clamp numerical noise to guarantee valid probability simplex
-    probs = np.clip(probs, 0.0, 1.0)
-    probs = probs / probs.sum()
-    return int(rng.choice(2, p=probs))
+    """Measure a 1-qubit BB84 state in meas_basis using precomputed Qiskit Statevector probabilities."""
+    return int(rng.choice(2, p=_BB84_PROBS[(prep_bit, prep_basis, meas_basis)]))
 
 
 def simulate_bb84_hop(
