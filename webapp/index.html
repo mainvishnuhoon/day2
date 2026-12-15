@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TwinGuard QKD — Quantum-Safe Spatial Digital Twin Telemetry &amp; GET Lab</title>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+    media="print"
+    onload="this.media='all'"
+  />
+  <script src="./plotly.min.js"></script>
+  <style>
+    :root {
+      --bg: #0E1013;
+      --surface: #15191F;
+      --surface-alt: #1B2028;
+      --border: #262C36;
+      --grid: #222831;
+      --text: #ECEFF4;
+      --muted: #9AA4B2;
+      --blue: #5BA4F5;
+      --red: #E5534B;
+      --green: #3FB950;
+      --amber: #E0A83B;
+      --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+    .editorial-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 22px;
+      margin-bottom: 22px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 3.6vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin: 0;
+      line-height: 1.05;
+    }
+    .brand-subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 1rem;
+      max-width: 820px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .header-badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      letter-spacing: 0.02em;
+    }
+    .mono { font-family: var(--font-mono); }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .tab-btn:hover {
+      border-color: var(--blue);
+      color: var(--text);
+    }
+    .tab-btn.is-active {
+      background: var(--surface-alt);
+      border-color: var(--blue);
+      color: var(--text);
+    }
+    .tab-id {
+      font-size: 0.78rem;
+      color: var(--blue);
+      background: rgba(91, 164, 245, 0.12);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .tab-panel {
+      display: none;
+      gap: 18px;
+    }
+    .tab-panel.is-active {
+      display: grid;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .module-kicker {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+    .module-title {
+      font-family: var(--font-serif);
+      font-size: 1.85rem;
+      font-weight: 400;
+      margin: 0 0 12px;
+      line-height: 1.15;
+    }
+    .disclosure-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: 6px;
+    }
+    .disclosure-pill {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--blue);
+      background: rgba(91, 164, 245, 0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .disclosure-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .pedagogy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+    .figures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 16px;
+    }
+    .figure-card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .plot-container {
+      width: 100%;
+      overflow: hidden;
+    }
+    .figure-caption {
+      margin: 10px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .clean-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+    }
+    .clean-list li { margin-bottom: 6px; }
+    .table-scroll { overflow-x: auto; }
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .metrics-table th, .metrics-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .metrics-table th {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .verdict-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-green {
+      color: var(--green);
+      background: rgba(63, 185, 80, 0.12);
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+    .badge-red {
+      color: var(--red);
+      background: rgba(229, 83, 75, 0.12);
+      border-color: rgba(229, 83, 75, 0.35);
+    }
+    .badge-amber {
+      color: var(--amber);
+      background: rgba(224, 168, 59, 0.12);
+      border-color: rgba(224, 168, 59, 0.35);
+    }
+    .badge-blue {
+      color: var(--blue);
+      background: rgba(91, 164, 245, 0.12);
+      border-color: rgba(91, 164, 245, 0.35);
+    }
+    .qa-list { display: grid; gap: 8px; }
+    .qa-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .qa-item summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .qa-answer {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .footer-note {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .figures-grid { grid-template-columns: 1fr; }
+      .two-col-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="editorial-header">
+      <div class="header-top">
+        <div>
+          <h1 class="brand-title">TwinGuard QKD</h1>
+          <p class="brand-subtitle">
+            Quantum-Safe Spatial Digital Twin Telemetry (Offshore Rig A &rarr; Coastal Relay R1 &rarr; Chennai Command B) &amp; Corporate GET Upskilling Lab
+          </p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="header-badge">[Qiskit Statevector Verified]</span>
+        <span class="header-badge">[Shor-Preskill 11% Guard]</span>
+        <span class="header-badge">[NIST ML-DSA Classical Auth]</span>
+        <span class="header-badge">[Offline-Ready]</span>
+      </div>
+    </header>
+
+    <main>
+      
+    <section class="card empty-shell">
+      <div class="module-kicker mono">PHASE 0 BOOTSTRAP COMPLETE · 0 MODULES REGISTERED</div>
+      <h2 class="module-title">Awaiting Vertical-Slice QKD Modules (<code>src/modules/mod0*.py</code>)</h2>
+      <p>
+        The TwinGuard QKD auto-assembler, immutable 15-key contract validator, Swiss Precision dark theme,
+        and offline Plotly runtime (<code>webapp/plotly.min.js</code>) are verified and ready.
+      </p>
+      <div class="disclosure-banner">
+        <span class="disclosure-pill">Zero-Touch Auto-Discovery</span>
+        <span class="mono disclosure-meta">
+          Drop any <code>src/modules/mod01_*.py</code> – <code>mod04_*.py</code> exporting <code>render_module()</code> and re-run <code>python scripts/assemble_app.py</code>.
+        </span>
+      </div>
+    </section>
+    
+    </main>
+
+    <footer class="footer-note mono">
+      <span>VIT Chennai Quantum-Learn-A-Thon Round 2 · Intrino TwinGuard</span>
+      <span>Qiskit 2.6.3 · NumPy 2.5.5 · Plotly 7.2.0</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.tab-panel');
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-target');
+          tabs.forEach((t) => {
+            const active = t === btn;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          panels.forEach((panel) => {
+            const isTarget = panel.id === targetId;
+            panel.classList.toggle('is-active', isTarget);
+            panel.hidden = !isTarget;
+            if (isTarget) {
+              if (window.Plotly) {
+                panel.querySelectorAll('.js-plotly-plot').forEach(el => window.Plotly.Plots.resize(el));
+              }
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
