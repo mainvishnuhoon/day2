@@ -74,15 +74,16 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
 
     figures_html = "".join(
         f"""
-        <article class="card figure-card">
-          <div class="card-header">
+        <article class="figure-card">
+          <div class="figure-header">
             <h3>{html.escape(fig_item["title"])}</h3>
+            <span class="plate-tag mono">PLATE {fig_idx:02d}</span>
           </div>
           <div class="plot-container">{fig_item["html"]}</div>
           <p class="figure-caption">{html.escape(fig_item["caption"])}</p>
         </article>
         """
-        for fig_item in mod["figures_html"]
+        for fig_idx, fig_item in enumerate(mod["figures_html"], start=1)
     )
 
     metrics_rows = "".join(
@@ -113,7 +114,7 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
 
     return f"""
     <section id="panel-{html.escape(mod['id'])}" class="tab-panel{active_cls}" role="tabpanel" aria-labelledby="tab-{html.escape(mod['id'])}"{hidden_attr}>
-      <div class="module-hero card">
+      <header class="module-hero">
         <h2 class="module-title">{html.escape(mod["title"])}</h2>
         <div class="disclosure-banner">
           <span class="disclosure-pill">{html.escape(disc["mode_label"])}</span>
@@ -121,33 +122,36 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
             Simulator: {html.escape(disc["simulator"])} · Qiskit {html.escape(disc["qiskit_version"])} · NumPy {html.escape(disc["numpy_version"])}
           </span>
         </div>
-      </div>
+      </header>
 
-      <div class="pedagogy-grid">
-        <article class="card">
+      <div class="ledger-grid">
+        <div class="ledger-cell">
           <div class="section-label">Objective</div>
-          <p>{html.escape(mod["objective"])}</p>
-        </article>
-        <article class="card">
+          <p class="ledger-copy">{html.escape(mod["objective"])}</p>
+        </div>
+        <div class="ledger-cell">
           <div class="section-label">Prerequisites</div>
           <ul class="clean-list">{prereqs}</ul>
-        </article>
-        <article class="card">
+        </div>
+        <div class="ledger-cell">
           <div class="section-label">Expected Learning Outcome</div>
-          <p>{html.escape(mod["learning_outcome"])}</p>
-        </article>
+          <p class="ledger-copy">{html.escape(mod["learning_outcome"])}</p>
+        </div>
       </div>
 
-      <article class="card lab-bench-card">
-        <div class="section-label">Interactive Lab Bench</div>
+      <section class="instrument-stage lab-bench-card" aria-label="Interactive Instrument Bench">
+        <div class="instrument-bar">
+          <span class="instrument-title mono">INTERACTIVE INSTRUMENT BENCH</span>
+          <span class="instrument-live mono"><span class="live-dot" aria-hidden="true"></span>LIVE SIMULATION</span>
+        </div>
         <div class="lab-bench-body">{mod["interactive_html"]}</div>
-      </article>
+      </section>
 
       <div class="figures-grid">
         {figures_html}
       </div>
 
-      <article class="card">
+      <section class="metrics-section" aria-label="Quantitative Verification">
         <div class="section-label">Quantitative Verification &amp; Raw / Sifted Metrics</div>
         <div class="table-scroll">
           <table class="metrics-table">
@@ -163,32 +167,32 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
             <tbody>{metrics_rows}</tbody>
           </table>
         </div>
-      </article>
+      </section>
 
-      <div class="two-col-grid">
-        <article class="card">
+      <div class="spread-grid">
+        <div class="spread-cell">
           <div class="section-label">Interpretation Guide</div>
-          <p>{html.escape(mod["interpretation_guide"])}</p>
-        </article>
-        <article class="card">
+          <p class="guide-copy">{html.escape(mod["interpretation_guide"])}</p>
+        </div>
+        <div class="spread-cell">
           <div class="section-label">GET Trainee Observation Questions</div>
           <div class="qa-list">{qa_items}</div>
-        </article>
+        </div>
       </div>
 
-      <div class="pedagogy-grid">
-        <article class="card">
+      <div class="ledger-grid">
+        <div class="ledger-cell">
           <div class="section-label">Simulation Assumptions</div>
           <ul class="clean-list">{assumptions}</ul>
-        </article>
-        <article class="card">
+        </div>
+        <div class="ledger-cell">
           <div class="section-label">Hardware &amp; Model Limitations</div>
           <ul class="clean-list">{limitations}</ul>
-        </article>
-        <article class="card">
+        </div>
+        <div class="ledger-cell">
           <div class="section-label">Conclusion &amp; TwinGuard Takeaway</div>
-          <p>{html.escape(mod["conclusion"])}</p>
-        </article>
+          <p class="ledger-copy">{html.escape(mod["conclusion"])}</p>
+        </div>
       </div>
     </section>
     """
@@ -196,10 +200,10 @@ def _render_module_panel(mod: dict[str, Any], is_active: bool) -> str:
 
 def _render_empty_shell() -> str:
     return """
-    <section class="card empty-shell">
+    <section class="empty-shell">
       <h2 class="module-title">Awaiting Vertical-Slice QKD Modules (<code>src/modules/mod0*.py</code>)</h2>
-      <p>
-        The TwinGuard QKD auto-assembler, immutable 15-key contract validator, Swiss Precision dark theme,
+      <p class="ledger-copy">
+        The TwinGuard QKD auto-assembler, immutable 15-key contract validator, Obsidian Instrumentation theme,
         and offline Plotly runtime (<code>webapp/plotly.min.js</code>) are verified and ready.
       </p>
       <div class="disclosure-banner">
@@ -230,7 +234,7 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
               data-target="panel-{html.escape(mod['id'])}"
               type="button"
             >
-              <span class="tab-id mono">{html.escape(mod['id'])}</span>
+              <span class="tab-id mono">{idx + 1:02d}</span>
               <span class="tab-label">{html.escape(mod['title'])}</span>
             </button>
             """
@@ -239,15 +243,22 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
         tab_panels = "".join(
             _render_module_panel(mod, idx == 0) for idx, (_, mod) in enumerate(modules)
         )
+        nav_rail = f"""
+        <div class="nav-rail">
+          <div class="nav-rail-inner">
+            <nav class="tab-bar" role="tablist" aria-label="TwinGuard QKD Lab Modules">
+              {tab_buttons}
+            </nav>
+          </div>
+        </div>
+        """
         main_content = f"""
-        <nav class="tab-bar" role="tablist" aria-label="TwinGuard QKD Lab Modules">
-          {tab_buttons}
-        </nav>
         <div class="panels-wrap">
           {tab_panels}
         </div>
         """
     else:
+        nav_rail = ""
         main_content = _render_empty_shell()
 
     index_html = f"""<!DOCTYPE html>
@@ -293,56 +304,83 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       font-family: var(--font-sans);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-      scrollbar-color: var(--border) var(--bg);
+      scrollbar-color: #2E3644 var(--bg);
     }}
-    .page-shell {{
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 28px 24px 56px;
+    ::-webkit-scrollbar {{
+      width: 10px;
+      height: 10px;
     }}
-    .editorial-header {{
+    ::-webkit-scrollbar-track {{
+      background: var(--bg);
+    }}
+    ::-webkit-scrollbar-thumb {{
+      background: #28303D;
+      border-radius: 5px;
+      border: 2px solid var(--bg);
+    }}
+    ::-webkit-scrollbar-thumb:hover {{
+      background: #3A4556;
+    }}
+    input, select, textarea {{
+      accent-color: var(--blue);
+    }}
+    :focus-visible {{
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }}
+    .mono {{
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }}
+
+    /* Full-Bleed Recessed Obsidian Masthead */
+    .masthead {{
+      background-color: #0A0C0F;
+      background-color: #0A0C0F;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 22px;
-      margin-bottom: 22px;
     }}
-    .header-top {{
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
+    .masthead-inner {{
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 34px 28px 28px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 36px;
+      align-items: end;
     }}
     .brand-title {{
       font-family: var(--font-serif);
-      font-size: clamp(2.1rem, 3.6vw, 3rem);
+      font-size: clamp(2.8rem, 4.8vw, 4.3rem);
       font-weight: 400;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.025em;
+      line-height: 1.02;
       margin: 0;
-      line-height: 1.05;
+      color: var(--text);
       text-wrap: balance;
     }}
     .brand-subtitle {{
-      margin: 8px 0 0;
+      margin: 12px 0 0;
       color: var(--muted);
-      font-style: italic;
-      font-size: 1rem;
-      max-width: 72ch;
+      font-style: normal;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      max-width: 58ch;
     }}
     .badge-row {{
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 16px;
+      margin-top: 18px;
     }}
     .header-badge {{
       display: inline-flex;
       align-items: center;
       gap: 7px;
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--surface);
+      background: #11151B;
       border: 1px solid var(--border);
       color: var(--text);
       letter-spacing: 0.02em;
@@ -356,81 +394,151 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
     .dot-blue {{ background: var(--blue); }}
     .dot-green {{ background: var(--green); }}
     .dot-amber {{ background: var(--amber); }}
-    .mono {{
+
+    /* Hairline-Divided System Spec Ledger */
+    .spec-ledger {{
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-top: 1px solid var(--border);
+    }}
+    .spec-cell {{
+      padding: 13px 16px 13px 0;
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }}
+    .spec-cell:nth-child(2n) {{
+      padding-left: 18px;
+      padding-right: 0;
+      border-left: 1px solid var(--border);
+    }}
+    .spec-key {{
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }}
+    .spec-val {{
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+      font-size: 0.83rem;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+
+    /* Sticky Precision Navigation Rail */
+    .nav-rail {{
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0E1013;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }}
+    .nav-rail-inner {{
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 28px;
     }}
     .tab-bar {{
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
     }}
     .tab-btn {{
       appearance: none;
       width: 100%;
-      background: var(--surface);
+      background: transparent;
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 14px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 14px 16px;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 10px;
       text-align: left;
       font-family: var(--font-sans);
-      font-size: 0.88rem;
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }}
+    .tab-btn:not(:last-child) {{
+      border-right: 1px solid rgba(38, 44, 54, 0.7);
     }}
     .tab-btn:hover {{
-      border-color: var(--blue);
       color: var(--text);
-    }}
-    .tab-btn:focus-visible,
-    button:focus-visible,
-    summary:focus-visible {{
-      outline: 2px solid var(--blue);
-      outline-offset: 2px;
+      background: rgba(255, 255, 255, 0.025);
     }}
     .tab-btn.is-active {{
-      background: var(--surface-alt);
-      border-color: var(--blue);
       color: var(--text);
+      background: rgba(91, 164, 245, 0.06);
+      border-bottom-color: var(--blue);
+    }}
+    .tab-id {{
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }}
+    .tab-btn.is-active .tab-id {{
+      color: var(--blue);
+      background: rgba(91, 164, 245, 0.14);
+      border-color: rgba(91, 164, 245, 0.35);
     }}
     .tab-label {{
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
     }}
-    .tab-id {{
-      font-size: 0.78rem;
-      color: var(--blue);
-      background: rgba(91, 164, 245, 0.12);
-      padding: 2px 7px;
-      border-radius: 4px;
-      flex-shrink: 0;
+
+    /* Main Shell & Editorial Module Panels */
+    .page-shell {{
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 28px 64px;
+    }}
+    @keyframes panelEnter {{
+      from {{
+        opacity: 0;
+        transform: translateY(6px);
+      }}
+      to {{
+        opacity: 1;
+        transform: translateY(0);
+      }}
     }}
     .tab-panel {{
       display: none;
-      gap: 18px;
+      gap: 24px;
     }}
     .tab-panel.is-active {{
       display: grid;
+      animation: panelEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
     }}
-    .card {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px 20px;
-      min-width: 0;
+
+    /* Open Module Header */
+    .module-hero {{
+      padding: 28px 0 22px;
+      border-bottom: 1px solid var(--border);
     }}
     .module-title {{
       font-family: var(--font-serif);
-      font-size: 1.85rem;
+      font-size: clamp(2rem, 3vw, 2.65rem);
       font-weight: 400;
-      margin: 0 0 12px;
-      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+      line-height: 1.1;
       text-wrap: balance;
     }}
     .disclosure-banner {{
@@ -439,50 +547,154 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
       align-items: center;
       gap: 10px;
       padding: 10px 14px;
-      background: var(--surface-alt);
+      background: #11151B;
       border: 1px solid var(--border);
       border-radius: 6px;
     }}
     .disclosure-pill {{
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       color: var(--blue);
       background: rgba(91, 164, 245, 0.12);
+      border: 1px solid rgba(91, 164, 245, 0.25);
       padding: 2px 8px;
       border-radius: 4px;
     }}
     .disclosure-meta {{
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: var(--muted);
     }}
+
     .section-label {{
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
       color: var(--muted);
       margin-bottom: 10px;
     }}
-    .pedagogy-grid {{
+
+    /* Hairline-Divided 3-Column Pedagogy Ledger */
+    .ledger-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
     }}
-    .two-col-grid {{
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 16px;
+    .ledger-cell {{
+      padding: 22px 24px;
+      min-width: 0;
     }}
+    .ledger-cell:first-child {{
+      padding-left: 0;
+    }}
+    .ledger-cell:last-child {{
+      padding-right: 0;
+    }}
+    .ledger-cell:not(:last-child) {{
+      border-right: 1px solid var(--border);
+    }}
+    .ledger-copy {{
+      margin: 0;
+      color: var(--text);
+      font-size: 0.94rem;
+    }}
+    .clean-list {{
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 0.93rem;
+    }}
+    .clean-list li {{
+      margin-bottom: 6px;
+    }}
+    .clean-list li:last-child {{
+      margin-bottom: 0;
+    }}
+
+    /* Elevated Primary Instrument Stage */
+    .instrument-stage {{
+      background: #13171D;
+      border: 1px solid #2A3240;
+      border-radius: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+      min-width: 0;
+    }}
+    .instrument-bar {{
+      background: #0D1015;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }}
+    .instrument-title {{
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      color: var(--text);
+    }}
+    .instrument-live {{
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }}
+    .live-dot {{
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }}
+    .lab-bench-body {{
+      padding: 22px;
+    }}
+    .mod04-registers > :last-child {{
+      grid-column: 1 / -1;
+    }}
+    .mod01-table-wrap {{
+      padding: 10px 14px;
+    }}
+
+    /* Museum-Grade Editorial Figure Plates */
     .figures-grid {{
       display: grid;
       grid-template-columns: 1fr;
-      gap: 18px;
+      gap: 22px;
     }}
-    .figure-card h3 {{
-      margin: 0 0 12px;
+    .figure-card {{
+      background: #13171D;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      min-width: 0;
+    }}
+    .figure-header {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }}
+    .figure-header h3 {{
+      margin: 0;
       font-size: 1rem;
       font-weight: 600;
+      color: var(--text);
+    }}
+    .plate-tag {{
+      font-size: 0.74rem;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      flex-shrink: 0;
     }}
     .plot-container {{
       width: 100%;
@@ -492,133 +704,311 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
     .plot-container .plotly-graph-div {{
       width: 100% !important;
     }}
-    .mod04-registers > :last-child {{
-      grid-column: 1 / -1;
-    }}
-    .mod01-table-wrap {{
-      padding: 8px 12px;
-    }}
     .figure-caption {{
-      margin: 10px 0 0;
+      margin: 12px 0 0;
       font-size: 0.86rem;
       color: var(--muted);
+      max-width: 82ch;
     }}
-    .clean-list {{
-      margin: 0;
-      padding-left: 18px;
-      color: var(--text);
+
+    /* Swiss Scientific Metrics Ledger */
+    .metrics-section {{
+      padding: 6px 0 2px;
+      min-width: 0;
     }}
-    .clean-list li {{ margin-bottom: 6px; }}
-    .table-scroll {{ overflow-x: auto; }}
+    .table-scroll {{
+      overflow-x: auto;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0F1318;
+    }}
     .metrics-table {{
       width: 100%;
       border-collapse: collapse;
       font-size: 0.9rem;
       font-variant-numeric: tabular-nums;
     }}
-    .metrics-table th, .metrics-table td {{
-      padding: 10px 12px;
+    .metrics-table thead tr {{
+      background: #11151B;
+    }}
+    .metrics-table th,
+    .metrics-table td {{
+      padding: 11px 14px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: top;
     }}
+    .metrics-table tbody tr:last-child td {{
+      border-bottom: none;
+    }}
+    .metrics-table tbody tr {{
+      transition: background 0.12s ease;
+    }}
+    .metrics-table tbody tr:hover {{
+      background: rgba(255, 255, 255, 0.025);
+    }}
     .metrics-table th {{
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
       color: var(--muted);
+      font-weight: 500;
     }}
     .verdict-pill {{
       display: inline-block;
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
       border: 1px solid transparent;
       white-space: nowrap;
     }}
     .badge-green {{
-      color: var(--green);
-      background: rgba(63, 185, 80, 0.12);
-      border-color: rgba(63, 185, 80, 0.35);
+      color: #4CD462;
+      background: rgba(76, 212, 98, 0.12);
+      border-color: rgba(76, 212, 98, 0.36);
     }}
     .badge-red {{
       color: #F48781;
-      background: rgba(229, 83, 75, 0.14);
+      background: rgba(244, 135, 129, 0.14);
       border-color: rgba(244, 135, 129, 0.4);
     }}
     .badge-amber {{
-      color: var(--amber);
-      background: rgba(224, 168, 59, 0.12);
-      border-color: rgba(224, 168, 59, 0.35);
+      color: #F0BE52;
+      background: rgba(240, 190, 82, 0.13);
+      border-color: rgba(240, 190, 82, 0.38);
     }}
     .badge-blue {{
-      color: var(--blue);
-      background: rgba(91, 164, 245, 0.12);
-      border-color: rgba(91, 164, 245, 0.35);
+      color: #79B8FF;
+      background: rgba(121, 184, 255, 0.13);
+      border-color: rgba(121, 184, 255, 0.38);
     }}
-    .qa-list {{ display: grid; gap: 8px; }}
+
+    /* Interpretation Guide + Custom GET Q&A Spread */
+    .spread-grid {{
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }}
+    .spread-cell {{
+      min-width: 0;
+    }}
+    .spread-cell:first-child {{
+      padding: 22px 26px 22px 0;
+      border-right: 1px solid var(--border);
+    }}
+    .spread-cell:last-child {{
+      padding: 22px 0 22px 26px;
+    }}
+    .guide-copy {{
+      margin: 0;
+      color: var(--text);
+      font-size: 0.94rem;
+      max-width: 68ch;
+      line-height: 1.6;
+    }}
+    .qa-list {{
+      display: grid;
+      gap: 8px;
+    }}
     .qa-item {{
-      background: var(--surface-alt);
+      background: #11151B;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 14px;
+      border-radius: 6px;
+      transition: border-color 0.15s ease;
+    }}
+    .qa-item:hover {{
+      border-color: #384354;
     }}
     .qa-item summary {{
+      list-style: none;
       cursor: pointer;
-      font-weight: 600;
-      font-size: 0.92rem;
+      font-weight: 500;
+      font-size: 0.91rem;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: var(--text);
+    }}
+    .qa-item summary::-webkit-details-marker {{
+      display: none;
+    }}
+    .qa-item summary::after {{
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      line-height: 1;
+      color: var(--muted);
+      flex-shrink: 0;
+    }}
+    .qa-item[open] summary::after {{
+      content: "−";
+      color: var(--blue);
     }}
     .qa-answer {{
-      margin-top: 8px;
-      padding-top: 8px;
+      padding: 10px 14px 14px;
       border-top: 1px solid var(--border);
       color: var(--muted);
       font-size: 0.9rem;
+      max-width: 68ch;
+      line-height: 1.58;
     }}
+
+    .empty-shell {{
+      padding: 36px 0;
+      border-bottom: 1px solid var(--border);
+    }}
+    .empty-shell p {{
+      max-width: 68ch;
+      margin: 0 0 16px;
+      color: var(--muted);
+    }}
+
     .footer-note {{
-      margin-top: 32px;
-      padding-top: 16px;
+      margin-top: 36px;
+      padding-top: 18px;
       border-top: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
     }}
-    @media (min-width: 681px) and (max-width: 1080px) {{
-      .pedagogy-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-      .pedagogy-grid > :last-child {{ grid-column: 1 / -1; }}
+
+    @media (max-width: 1080px) {{
+      .tab-bar {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }}
+      .tab-btn:not(:last-child) {{
+        border-right: none;
+      }}
+      .tab-btn:nth-child(odd) {{
+        border-right: 1px solid rgba(38, 44, 54, 0.7);
+      }}
+      .tab-btn:nth-child(-n+2) {{
+        border-bottom: 1px solid rgba(38, 44, 54, 0.7);
+      }}
+      .tab-btn.is-active {{
+        border-bottom: 2px solid var(--blue);
+      }}
     }}
-    @media (max-width: 680px) {{
-      .tab-bar {{ grid-template-columns: 1fr; }}
-      .figures-grid {{ grid-template-columns: 1fr; }}
-      .two-col-grid {{ grid-template-columns: 1fr; }}
+
+    @media (max-width: 960px) {{
+      .masthead-inner {{
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }}
+      .ledger-grid {{
+        grid-template-columns: 1fr;
+      }}
+      .ledger-cell {{
+        padding: 18px 0;
+      }}
+      .ledger-cell:not(:last-child) {{
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }}
+      .spread-grid {{
+        grid-template-columns: 1fr;
+      }}
+      .spread-cell:first-child {{
+        padding: 20px 0;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }}
+      .spread-cell:last-child {{
+        padding: 20px 0;
+      }}
+    }}
+
+    @media (max-width: 640px) {{
+      .masthead-inner,
+      .nav-rail-inner,
+      .page-shell {{
+        padding-left: 16px;
+        padding-right: 16px;
+      }}
+      .tab-bar {{
+        grid-template-columns: 1fr;
+      }}
+      .tab-btn:nth-child(odd) {{
+        border-right: none;
+      }}
+      .tab-btn {{
+        border-bottom: 1px solid rgba(38, 44, 54, 0.7);
+      }}
+      .tab-btn.is-active {{
+        border-bottom: 2px solid var(--blue);
+      }}
+      .lab-bench-body {{
+        padding: 14px;
+      }}
+      .figure-card {{
+        padding: 14px 16px;
+      }}
+    }}
+
+    @media (prefers-reduced-motion: reduce) {{
+      .tab-panel.is-active {{
+        animation: none;
+      }}
+      .tab-btn,
+      .tab-id,
+      .qa-item,
+      .metrics-table tbody tr {{
+        transition: none;
+      }}
     }}
   </style>
 </head>
 <body>
-  <div class="page-shell">
-    <header class="editorial-header">
-      <div class="header-top">
-        <div>
-          <h1 class="brand-title">TwinGuard QKD</h1>
-          <p class="brand-subtitle">
-            Quantum-Safe Spatial Digital Twin Telemetry (Offshore Rig A &rarr; Coastal Relay R1 &rarr; Chennai Command B) &amp; Corporate GET Upskilling Lab
-          </p>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-lead">
+        <h1 class="brand-title">TwinGuard QKD</h1>
+        <p class="brand-subtitle">
+          Quantum-Safe Spatial Digital Twin Telemetry (Offshore Rig A &rarr; Coastal Relay R1 &rarr; Chennai Command B) &amp; Corporate GET Upskilling Lab
+        </p>
+        <div class="badge-row">
+          <span class="header-badge"><span class="status-dot dot-blue"></span>Qiskit Statevector Verified</span>
+          <span class="header-badge"><span class="status-dot dot-amber"></span>Shor-Preskill 11% Guard</span>
+          <span class="header-badge"><span class="status-dot dot-green"></span>NIST ML-DSA Classical Auth</span>
+          <span class="header-badge"><span class="status-dot dot-green"></span>Offline-Ready</span>
         </div>
       </div>
-      <div class="badge-row">
-        <span class="header-badge"><span class="status-dot dot-blue"></span>Qiskit Statevector Verified</span>
-        <span class="header-badge"><span class="status-dot dot-amber"></span>Shor-Preskill 11% Guard</span>
-        <span class="header-badge"><span class="status-dot dot-green"></span>NIST ML-DSA Classical Auth</span>
-        <span class="header-badge"><span class="status-dot dot-green"></span>Offline-Ready</span>
-      </div>
-    </header>
 
+      <aside class="spec-ledger" aria-label="System Specification Ledger">
+        <div class="spec-cell">
+          <div class="spec-key">PROTOCOL SUITE</div>
+          <div class="spec-val">BB84 &middot; B92 &middot; E91 &middot; QRNG</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-key">ABORT CUTOFFS</div>
+          <div class="spec-val">QBER &gt; 11.0% &middot; |S| &le; 2.0</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-key">LINK TOPOLOGY</div>
+          <div class="spec-val">RIG-OH2 &rarr; R1 &rarr; CHENNAI</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-key">VERIFICATION</div>
+          <div class="spec-val">16/16 Pytest &middot; Offline</div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  {nav_rail}
+
+  <div class="page-shell">
     <main>
       {main_content}
     </main>
@@ -631,8 +1021,9 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
 
   <script>
     (function () {{
-      const tabs = document.querySelectorAll('.tab-btn');
-      const panels = document.querySelectorAll('.tab-panel');
+      const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.tab-panel'));
+
       function resizeVisiblePlots(scope) {{
         if (!window.Plotly) return;
         const root = scope || document.querySelector('.tab-panel.is-active') || document;
@@ -642,22 +1033,42 @@ def build_webapp(modules: list[tuple[str, dict[str, Any]]]) -> None:
           }});
         }});
       }}
-      tabs.forEach((btn) => {{
-        btn.addEventListener('click', () => {{
-          const targetId = btn.getAttribute('data-target');
-          tabs.forEach((t) => {{
-            const active = t === btn;
-            t.classList.toggle('is-active', active);
-            t.setAttribute('aria-selected', active ? 'true' : 'false');
-          }});
-          panels.forEach((panel) => {{
-            const isTarget = panel.id === targetId;
-            panel.classList.toggle('is-active', isTarget);
-            panel.hidden = !isTarget;
-            if (isTarget) resizeVisiblePlots(panel);
-          }});
+
+      function activateTab(btn) {{
+        if (!btn) return;
+        const targetId = btn.getAttribute('data-target');
+        tabs.forEach((t) => {{
+          const active = t === btn;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
         }});
+        panels.forEach((panel) => {{
+          const isTarget = panel.id === targetId;
+          panel.classList.toggle('is-active', isTarget);
+          panel.hidden = !isTarget;
+          if (isTarget) resizeVisiblePlots(panel);
+        }});
+      }}
+
+      tabs.forEach((btn) => {{
+        btn.addEventListener('click', () => activateTab(btn));
       }});
+
+      document.addEventListener('keydown', (e) => {{
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target;
+        if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(target.tagName))) {{
+          return;
+        }}
+        if (e.key >= '1' && e.key <= '4') {{
+          const idx = Number(e.key) - 1;
+          if (tabs[idx]) {{
+            e.preventDefault();
+            activateTab(tabs[idx]);
+          }}
+        }}
+      }});
+
       window.addEventListener('load', () => resizeVisiblePlots());
       let resizeTimer = null;
       window.addEventListener('resize', () => {{

@@ -253,10 +253,10 @@ def _build_figures(
         rows=1,
         cols=2,
         subplot_titles=(
-            "Measured QBER (%) vs. Shor-Preskill 11% Guard",
-            "Effective Secret Key Yield (kbps) & Optical Latency",
+            "QBER vs. 11% Shor-Preskill Guard",
+            "Effective Key Rate & Optical Latency",
         ),
-        horizontal_spacing=0.12,
+        horizontal_spacing=0.14,
     )
     fig1.add_trace(
         go.Bar(
@@ -299,6 +299,10 @@ def _build_figures(
         title="Trusted-Relay Hop-by-Hop QBER, Key Yield & Latency Waterfall",
         height=430,
     )
+    fig1.update_layout(margin=dict(t=64, l=56, r=32, b=52))
+    for ann in fig1.layout.annotations:
+        if ann.yref == "paper" and ann.y == 1.0:
+            ann.update(font={"size": 13, "color": PALETTE["text"]})
     fig1.update_yaxes(title_text="QBER (%)", range=[0, max(32.0, max(qbers_pct) + 5)], row=1, col=1)
     fig1.update_yaxes(
         title_text="Secret Key Rate (kbps)",

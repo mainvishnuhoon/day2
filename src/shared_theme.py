@@ -35,6 +35,17 @@ FONTS: dict[str, str] = {
 
 def apply_swiss_layout(fig: Any, title: str = "", height: int = 400) -> Any:
     """Apply the Swiss Precision dark editorial layout to a Plotly figure."""
+    axis_style = {
+        "gridcolor": "rgba(255, 255, 255, 0.055)",
+        "gridwidth": 1,
+        "linecolor": "#262E3A",
+        "linewidth": 1,
+        "showline": True,
+        "zerolinecolor": "#262E3A",
+        "zerolinewidth": 1,
+        "tickfont": {"family": FONTS["mono"], "size": 11, "color": "#9AA4B2"},
+        "title_font": {"family": FONTS["sans"], "size": 12, "color": "#9AA4B2"},
+    }
     fig.update_layout(
         title={
             "text": title,
@@ -49,40 +60,30 @@ def apply_swiss_layout(fig: Any, title: str = "", height: int = 400) -> Any:
         if title
         else None,
         height=height,
-        paper_bgcolor=PALETTE["surface"],
-        plot_bgcolor=PALETTE["bg"],
+        paper_bgcolor="#13171D",
+        plot_bgcolor="#0B0E12",
         font={
             "family": FONTS["sans"],
             "size": 12,
             "color": PALETTE["text"],
         },
-        margin={"l": 54, "r": 24, "t": 52 if title else 28, "b": 48},
-        xaxis={
-            "gridcolor": PALETTE["grid"],
-            "linecolor": PALETTE["border"],
-            "zerolinecolor": PALETTE["border"],
-            "tickfont": {"family": FONTS["mono"], "size": 11, "color": PALETTE["muted"]},
-            "title_font": {"family": FONTS["sans"], "size": 12, "color": PALETTE["muted"]},
-        },
-        yaxis={
-            "gridcolor": PALETTE["grid"],
-            "linecolor": PALETTE["border"],
-            "zerolinecolor": PALETTE["border"],
-            "tickfont": {"family": FONTS["mono"], "size": 11, "color": PALETTE["muted"]},
-            "title_font": {"family": FONTS["sans"], "size": 12, "color": PALETTE["muted"]},
-        },
+        margin={"l": 60, "r": 28, "t": 58 if title else 32, "b": 52},
+        xaxis=dict(axis_style),
+        yaxis=dict(axis_style),
         legend={
-            "bgcolor": "rgba(21, 25, 31, 0.85)",
-            "bordercolor": PALETTE["border"],
+            "bgcolor": "rgba(19, 23, 29, 0.92)",
+            "bordercolor": "#262E3A",
             "borderwidth": 1,
             "font": {"family": FONTS["sans"], "size": 11, "color": PALETTE["text"]},
         },
         hoverlabel={
-            "bgcolor": PALETTE["surface_alt"],
-            "bordercolor": PALETTE["border"],
+            "bgcolor": "#181D25",
+            "bordercolor": "#313B4A",
             "font": {"family": FONTS["mono"], "size": 12, "color": PALETTE["text"]},
         },
     )
+    fig.update_xaxes(**axis_style)
+    fig.update_yaxes(**axis_style)
     return fig
 
 
